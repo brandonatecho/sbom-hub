@@ -7,9 +7,11 @@ import (
 	"encoding/json"
 	"io/fs"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
+	"github.com/buildecho/sbom-hub/internal/generate"
 	"github.com/buildecho/sbom-hub/internal/hub"
 	"github.com/buildecho/sbom-hub/internal/store"
 	"github.com/buildecho/sbom-hub/internal/version"
@@ -92,7 +94,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{"dtrackConfigured": s.Hub.Cfg.DTrackURL != "", "dtrackUrl": hub.SanitizeURL(s.Hub.Cfg.DTrackURL),
-		"echoConfigured": s.Hub.Cfg.EchoKey != "", "githubTokenConfigured": s.Hub.Cfg.GitHubToken != ""}
+		"echoConfigured": s.Hub.Cfg.EchoKey != "", "echoRoutingConfigured": s.Hub.Cfg.EchoLibrariesKeyName != "" && os.Getenv(generate.LibrariesKeyEnv) != "", "githubTokenConfigured": s.Hub.Cfg.GitHubToken != ""}
 	if dt, err := s.Hub.DT(); err == nil {
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
@@ -138,8 +140,8 @@ func (s *Server) runSource(w http.ResponseWriter, r *http.Request) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 		defer cancel()
-		n, uuid, err := s.Hub.Execute(ctx, src)
-		s.Hub.Store.FinishRun(run.ID, n, uuid, err)
+		res, err := s.Hub.Execute(ctx, src)
+		s.Hub.Store.FinishRun(run.ID, res, err)
 	}()
 	writeJSON(w, 202, run)
 }

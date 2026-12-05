@@ -14,6 +14,7 @@ import (
 
 	"github.com/buildecho/sbom-hub/internal/dtrack"
 	"github.com/buildecho/sbom-hub/internal/echoapi"
+	"github.com/buildecho/sbom-hub/internal/echocover"
 	"github.com/buildecho/sbom-hub/internal/generate"
 	"github.com/buildecho/sbom-hub/internal/runner"
 	"github.com/buildecho/sbom-hub/internal/store"
@@ -28,7 +29,10 @@ type Config struct {
 	GitHubToken  string
 	EchoKeyName  string
 	EchoKey      string
-	EchoAPI      string // default https://api.echohq.com
+	// EchoLibrariesKeyName is the token username (et-N) of the Libraries key. The key itself is read
+	// from the SBOMHUB_ECHO_LIBRARIES_KEY environment variable by the generated Maven/NuGet config.
+	EchoLibrariesKeyName string
+	EchoAPI              string // default https://api.echohq.com
 }
 
 // Hub ties generators, the store and Dependency-Track together.
@@ -139,35 +143,91 @@ func (h *Hub) BOM(ctx context.Context, s store.Source) ([]byte, error) {
 	return g.Generate(ctx, dir)
 }
 
-// Execute generates the BOM for s and uploads it to Dependency-Track.
-func (h *Hub) Execute(ctx context.Context, s store.Source) (components int, projectUUID string, err error) {
+// echoCatalog returns a catalog client when the platform key is configured.
+func (h *Hub) echoCatalog() *echoapi.Client {
+	if h.Cfg.EchoKey == "" {
+		return nil
+	}
+	c := echoapi.New(h.Cfg.EchoKeyName, h.Cfg.EchoKey)
+	if h.Cfg.EchoAPI != "" {
+		c.Base = h.Cfg.EchoAPI
+	}
+	return c
+}
+
+// Coverage checks a BOM's components against the Echo catalog.
+func (h *Hub) Coverage(ctx context.Context, bom []byte) (*echocover.Report, error) {
+	c := h.echoCatalog()
+	if c == nil {
+		return nil, fmt.Errorf("echo access key not configured (set SBOMHUB_ECHO_KEY_NAME and SBOMHUB_ECHO_KEY)")
+	}
+	return echocover.Analyze(ctx, bom, c.Package, 8)
+}
+
+// Summarize condenses a coverage report for storage and display.
+func Summarize(r *echocover.Report) *store.EchoSummary {
+	s := &store.EchoSummary{Status: r.Status(), Eligible: r.Eligible, Covered: r.Covered, Unknown: r.Unknown}
+	for _, it := range r.Items {
+		if it.Covered || it.Error != "" || len(s.Uncovered) >= 25 {
+			continue
+		}
+		s.Uncovered = append(s.Uncovered, fmt.Sprintf("%s:%s@%s", it.Source, it.Name, it.Version))
+	}
+	return s
+}
+
+// Execute generates the BOM for s and uploads it to Dependency-Track. With
+// s.PreferEcho, dependency resolution is routed through Echo where the
+// generator supports it and the BOM's components are checked against Echo's catalog.
+func (h *Hub) Execute(ctx context.Context, s store.Source) (store.Result, error) {
+	var res store.Result
+	warn := func(m string) { res.Warnings = append(res.Warnings, m) }
 	dt, err := h.DT()
 	if err != nil {
-		return 0, "", err
+		return res, err
+	}
+	if s.PreferEcho {
+		if h.Cfg.EchoLibrariesKeyName != "" {
+			ctx = generate.WithEchoRouting(ctx, generate.EchoRouting{Username: h.Cfg.EchoLibrariesKeyName})
+		} else {
+			warn("prefer-echo: SBOMHUB_ECHO_LIBRARIES_KEY_NAME is not set, so the build was not routed through Echo")
+		}
+		ctx = generate.WithWarn(ctx, warn)
 	}
 	bom, err := h.BOM(ctx, s)
 	if err != nil {
-		return 0, "", err
+		return res, err
 	}
 	var probe struct {
 		Components []json.RawMessage `json:"components"`
 	}
 	if err := json.Unmarshal(bom, &probe); err != nil {
-		return 0, "", fmt.Errorf("generated BOM is not valid JSON: %w", err)
+		return res, fmt.Errorf("generated BOM is not valid JSON: %w", err)
+	}
+	res.Components = len(probe.Components)
+	tags := append([]string(nil), s.Tags...)
+	if s.PreferEcho {
+		if rep, err := h.Coverage(ctx, bom); err != nil {
+			warn("prefer-echo: coverage not checked: " + err.Error())
+		} else {
+			res.Echo = Summarize(rep)
+			tags = append(tags, "echo:"+res.Echo.Status)
+		}
 	}
 	if s.Parent != "" {
 		if err := dt.EnsureParent(ctx, s.Parent, "1"); err != nil {
-			return 0, "", fmt.Errorf("ensure parent: %w", err)
+			return res, fmt.Errorf("ensure parent: %w", err)
 		}
 	}
-	res, err := dt.UploadBOM(ctx, dtrack.Upload{
+	up, err := dt.UploadBOM(ctx, dtrack.Upload{
 		ProjectName: s.Name, ProjectVersion: s.Version,
-		ParentName: s.Parent, ParentVersion: "1", Tags: s.Tags, BOM: bom,
+		ParentName: s.Parent, ParentVersion: "1", Tags: tags, BOM: bom,
 	})
 	if err != nil {
-		return 0, "", err
+		return res, err
 	}
-	return len(probe.Components), res.ProjectUUID, nil
+	res.ProjectUUID = up.ProjectUUID
+	return res, nil
 }
 
 // SanitizeURL hides credentials in URLs before they are logged or returned.

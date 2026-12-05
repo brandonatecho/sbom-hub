@@ -1,0 +1,183 @@
+// Package echocover reports which components of a CycloneDX BOM Echo covers (vets or builds),
+// so builds can be pointed at Echo's patched libraries.
+package echocover
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"sort"
+	"strings"
+	"sync"
+
+	"github.com/buildecho/sbom-hub/internal/echoapi"
+)
+
+// Lookup resolves one package in the Echo catalog.
+type Lookup func(ctx context.Context, source, name string) (*echoapi.Package, error)
+
+// Item is one distinct package in the BOM.
+type Item struct {
+	Source        string `json:"source"`
+	Name          string `json:"name"`
+	Version       string `json:"version"`
+	Covered       bool   `json:"covered"`
+	EchoBuilt     bool   `json:"echoBuilt,omitempty"`
+	LatestPatched string `json:"latestPatched,omitempty"`
+	Malicious     bool   `json:"maliciousHistory,omitempty"`
+	Error         string `json:"error,omitempty"` // lookup failed: coverage unknown, not "uncovered"
+}
+
+// Report summarises coverage over the ecosystems Echo serves libraries for.
+type Report struct {
+	Eligible   int    `json:"eligible"`   // distinct npm/pypi/maven/golang/nuget packages
+	Covered    int    `json:"covered"`    // of those, vetted or built by Echo
+	Unknown    int    `json:"unknown"`    // lookups that failed; not counted as uncovered
+	Ineligible int    `json:"ineligible"` // components in other ecosystems (deb, os, ...)
+	Items      []Item `json:"items"`
+}
+
+// Status is "full", "partial" or "none" (or "unknown" if nothing could be checked).
+func (r *Report) Status() string {
+	checked := r.Eligible - r.Unknown
+	switch {
+	case checked <= 0:
+		return "unknown"
+	case r.Covered == checked:
+		return "full"
+	case r.Covered == 0:
+		return "none"
+	}
+	return "partial"
+}
+
+// Ref is a package identity extracted from a purl.
+type Ref struct{ Source, Name, Version string }
+
+// ParsePurl maps a package URL to Echo's catalog naming:
+// maven "group:artifact", nuget id, npm "@scope/name", pypi normalised name, golang module path.
+func ParsePurl(purl string) (Ref, bool) {
+	rest, ok := strings.CutPrefix(purl, "pkg:")
+	if !ok {
+		return Ref{}, false
+	}
+	rest, _, _ = strings.Cut(rest, "#")
+	rest, _, _ = strings.Cut(rest, "?")
+	typ, rest, ok := strings.Cut(rest, "/")
+	if !ok {
+		return Ref{}, false
+	}
+	path, ver, _ := strings.Cut(rest, "@")
+	// golang versions are "@v1.2.3"; npm scopes are encoded as %40 so the first "@" is the version separator
+	path, err := url.PathUnescape(path)
+	if err != nil || path == "" {
+		return Ref{}, false
+	}
+	if v, err := url.PathUnescape(ver); err == nil {
+		ver = v
+	}
+	switch typ {
+	case "maven":
+		g, a, ok := strings.Cut(path, "/")
+		if !ok || a == "" {
+			return Ref{}, false
+		}
+		return Ref{"maven", g + ":" + a, ver}, true
+	case "nuget":
+		return Ref{"nuget", path, ver}, true
+	case "npm":
+		return Ref{"npm", path, ver}, true
+	case "pypi":
+		n := strings.ToLower(strings.NewReplacer("_", "-", ".", "-").Replace(path))
+		return Ref{"pypi", n, ver}, true
+	case "golang":
+		return Ref{"golang", path, ver}, true
+	}
+	return Ref{}, false
+}
+
+// Analyze checks every distinct eligible component of a CycloneDX BOM against the catalog.
+func Analyze(ctx context.Context, bom []byte, lookup Lookup, concurrency int) (*Report, error) {
+	var doc struct {
+		Components []struct {
+			Purl string `json:"purl"`
+		} `json:"components"`
+	}
+	if err := json.Unmarshal(bom, &doc); err != nil {
+		return nil, fmt.Errorf("parse bom: %w", err)
+	}
+	seen := map[string]bool{}
+	var refs []Ref
+	rep := &Report{}
+	for _, c := range doc.Components {
+		r, ok := ParsePurl(c.Purl)
+		if !ok {
+			rep.Ineligible++
+			continue
+		}
+		k := r.Source + "\x00" + r.Name + "\x00" + r.Version
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		refs = append(refs, r)
+	}
+	if concurrency < 1 {
+		concurrency = 1
+	}
+	items := make([]Item, len(refs))
+	cache := map[string]*echoapi.Package{}
+	errs := map[string]error{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, concurrency)
+	for i, r := range refs {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func() {
+			defer wg.Done()
+			defer func() { <-sem }()
+			key := r.Source + "\x00" + r.Name
+			mu.Lock()
+			p, hit := cache[key]
+			e, ehit := errs[key]
+			mu.Unlock()
+			if !hit && !ehit {
+				p, e = lookup(ctx, r.Source, r.Name)
+				mu.Lock()
+				cache[key], errs[key] = p, e
+				mu.Unlock()
+			}
+			it := Item{Source: r.Source, Name: r.Name, Version: r.Version}
+			switch {
+			case e == nil && p != nil:
+				it.Covered, it.EchoBuilt, it.LatestPatched, it.Malicious = p.Covered(), p.IsEchoBuilt, p.LatestPatchedVersion, p.HasMaliciousHistory
+			case errors.Is(e, echoapi.ErrNotInCatalog):
+			default:
+				if e != nil {
+					it.Error = e.Error()
+				}
+			}
+			items[i] = it
+		}()
+	}
+	wg.Wait()
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].Covered != items[j].Covered {
+			return !items[i].Covered // uncovered first
+		}
+		return items[i].Source+items[i].Name < items[j].Source+items[j].Name
+	})
+	rep.Items, rep.Eligible = items, len(items)
+	for _, it := range items {
+		switch {
+		case it.Error != "":
+			rep.Unknown++
+		case it.Covered:
+			rep.Covered++
+		}
+	}
+	return rep, nil
+}

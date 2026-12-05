@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 )
 
 const defaultBase = "https://api.echohq.com"
@@ -22,6 +23,9 @@ type Client struct {
 	KeyName string
 	Key     string
 	HTTP    *http.Client
+
+	mu  sync.Mutex
+	jwt string
 }
 
 func New(keyName, key string) *Client {
@@ -58,17 +62,11 @@ func (c *Client) ImageSBOM(ctx context.Context, digest string) ([]byte, error) {
 	if !digestRe.MatchString(digest) {
 		return nil, fmt.Errorf("digest must look like sha256:<64 hex>")
 	}
-	tb, err := c.get(ctx, "/api/v2/auth/token", true, "")
+	tok, err := c.token(ctx, false)
 	if err != nil {
-		return nil, fmt.Errorf("token exchange: %w", err)
+		return nil, err
 	}
-	var tok struct {
-		Token string `json:"token"`
-	}
-	if err := json.Unmarshal(tb, &tok); err != nil || tok.Token == "" {
-		return nil, fmt.Errorf("token exchange returned no token")
-	}
-	lb, err := c.get(ctx, "/api/v2/images/"+url.PathEscape(digest)+"/sboms", false, tok.Token)
+	lb, err := c.get(ctx, "/api/v2/images/"+url.PathEscape(digest)+"/sboms", false, tok)
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +80,7 @@ func (c *Client) ImageSBOM(ctx context.Context, digest string) ([]byte, error) {
 	}
 	for _, r := range refs {
 		if strings.Contains(string(r.RawType), "cyclonedx") {
-			return c.get(ctx, "/api/v2/images/"+url.PathEscape(digest)+"/sbom/"+url.PathEscape(r.SBOMDigest)+"/download", false, tok.Token)
+			return c.get(ctx, "/api/v2/images/"+url.PathEscape(digest)+"/sbom/"+url.PathEscape(r.SBOMDigest)+"/download", false, tok)
 		}
 	}
 	return nil, fmt.Errorf("no CycloneDX SBOM published for %s", digest)

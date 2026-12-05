@@ -21,7 +21,7 @@ const field = "grid gap-1.5"
 export function AddSourceDialog({ onAdded }: { onAdded: () => void }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [f, setF] = useState({ type: "auto", name: "", version: "", location: "", parent: "", team: "", appId: "", risk: "" })
+  const [f, setF] = useState({ type: "auto", name: "", version: "", location: "", parent: "", team: "", appId: "", risk: "", preferEcho: false })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
 
   const locationLabel =
@@ -32,7 +32,7 @@ export function AddSourceDialog({ onAdded }: { onAdded: () => void }) {
     setBusy(true)
     const tags = [f.team && `team:${f.team}`, f.appId && `appid:${f.appId}`, f.risk && `risk:${f.risk}`].filter(Boolean) as string[]
     const body: Parameters<typeof api.addSource>[0] = {
-      name: f.name, version: f.version, type: f.type, parent: f.parent || undefined, tags,
+      name: f.name, version: f.version, type: f.type, parent: f.parent || undefined, tags, preferEcho: f.preferEcho || undefined,
     }
     if (f.type === "github") body.repo = f.location
     else if (f.type === "echo-image") body.digest = f.location
@@ -81,6 +81,18 @@ export function AddSourceDialog({ onAdded }: { onAdded: () => void }) {
             <div className={field}><Label htmlFor="appid">App ID</Label><Input id="appid" value={f.appId} onChange={set("appId")} /></div>
             <div className={field}><Label htmlFor="risk">Risk rating</Label><Input id="risk" value={f.risk} onChange={set("risk")} placeholder="high" /></div>
           </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox" className="mt-0.5 size-4 accent-foreground"
+              checked={f.preferEcho} onChange={(e) => setF({ ...f, preferEcho: e.target.checked })}
+            />
+            <span>
+              Prefer Echo
+              <span className="block text-xs text-muted-foreground">
+                Resolve Maven and NuGet dependencies through Echo when building the SBOM, and report which packages Echo vets or builds.
+              </span>
+            </span>
+          </label>
           <DialogFooter><Button type="submit" disabled={busy}>{busy ? "Adding…" : "Add source"}</Button></DialogFooter>
         </form>
       </DialogContent>

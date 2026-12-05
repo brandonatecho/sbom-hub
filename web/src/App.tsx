@@ -83,7 +83,7 @@ export default function App() {
                   {sources.data?.map((s) => (
                     <TableRow key={s.id}>
                       <TableCell className="font-medium">{s.name} <span className="text-muted-foreground">{s.version}</span>{s.parent && <div className="text-xs text-muted-foreground">{s.parent}</div>}</TableCell>
-                      <TableCell><Badge variant="outline">{s.type}</Badge></TableCell>
+                      <TableCell><div className="flex flex-wrap gap-1"><Badge variant="outline">{s.type}</Badge>{s.preferEcho && <Badge variant="secondary">prefer echo</Badge>}</div></TableCell>
                       <TableCell className="max-w-64 truncate font-mono text-xs" title={where(s)}>{where(s)}</TableCell>
                       <TableCell><div className="flex flex-wrap gap-1">{s.tags?.map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}</div></TableCell>
                       <TableCell className="text-right">
@@ -105,16 +105,29 @@ export default function App() {
             <CardHeader><CardTitle>Runs</CardTitle><CardDescription>Generate, then upload. Refreshes every few seconds.</CardDescription></CardHeader>
             <CardContent>
               <Table>
-                <TableHeader><TableRow><TableHead>Source</TableHead><TableHead>Status</TableHead><TableHead>Components</TableHead><TableHead>Started</TableHead><TableHead>Detail</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Source</TableHead><TableHead>Status</TableHead><TableHead>Components</TableHead><TableHead>Echo coverage</TableHead><TableHead>Started</TableHead><TableHead>Detail</TableHead></TableRow></TableHeader>
                 <TableBody>
-                  {runs.data?.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">No runs yet.</TableCell></TableRow>}
+                  {runs.data?.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No runs yet.</TableCell></TableRow>}
                   {runs.data?.map((r) => (
                     <TableRow key={r.id}>
                       <TableCell className="font-medium">{r.sourceName}</TableCell>
                       <TableCell><RunBadge status={r.status} /></TableCell>
                       <TableCell>{r.status === "succeeded" ? r.components : "—"}</TableCell>
+                      <TableCell>
+                        {r.echo ? (
+                          <Badge
+                            variant={r.echo.status === "full" ? "secondary" : "outline"}
+                            title={r.echo.uncovered?.length ? `Not vetted or built by Echo:\n${r.echo.uncovered.join("\n")}` : undefined}
+                          >
+                            {r.echo.covered}/{r.echo.eligible - r.echo.unknown} {r.echo.status}
+                          </Badge>
+                        ) : "—"}
+                      </TableCell>
                       <TableCell>{when(r.started)}</TableCell>
-                      <TableCell className="max-w-96 truncate text-xs text-muted-foreground" title={r.error}>{r.error ?? (r.projectUuid ? `project ${r.projectUuid}` : "")}</TableCell>
+                      <TableCell className="max-w-96 text-xs text-muted-foreground">
+                        <div className="truncate" title={r.error}>{r.error ?? (r.projectUuid ? `project ${r.projectUuid}` : "")}</div>
+                        {r.warnings?.map((w) => <div key={w} className="truncate text-amber-600 dark:text-amber-400" title={w}>⚠ {w}</div>)}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

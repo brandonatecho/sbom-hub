@@ -24,30 +24,51 @@ const (
 
 // Source is something that can produce a BOM.
 type Source struct {
-	ID      string    `json:"id"`
-	Name    string    `json:"name"`    // Dependency-Track project name
-	Version string    `json:"version"` // Dependency-Track project version
-	Type    string    `json:"type"`
-	Path    string    `json:"path,omitempty"`   // local directory
-	GitURL  string    `json:"gitUrl,omitempty"` // https/ssh git remote
-	Repo    string    `json:"repo,omitempty"`   // github: owner/name
-	Digest  string    `json:"digest,omitempty"` // echo-image: sha256:...
-	Parent  string    `json:"parent,omitempty"` // portfolio parent project
-	Tags    []string  `json:"tags,omitempty"`   // e.g. team:payments, appid:APP-1, risk:high
-	Created time.Time `json:"created"`
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`    // Dependency-Track project name
+	Version string   `json:"version"` // Dependency-Track project version
+	Type    string   `json:"type"`
+	Path    string   `json:"path,omitempty"`   // local directory
+	GitURL  string   `json:"gitUrl,omitempty"` // https/ssh git remote
+	Repo    string   `json:"repo,omitempty"`   // github: owner/name
+	Digest  string   `json:"digest,omitempty"` // echo-image: sha256:...
+	Parent  string   `json:"parent,omitempty"` // portfolio parent project
+	Tags    []string `json:"tags,omitempty"`   // e.g. team:payments, appid:APP-1, risk:high
+	// PreferEcho resolves dependencies through Echo when building the BOM and reports Echo coverage.
+	PreferEcho bool      `json:"preferEcho,omitempty"`
+	Created    time.Time `json:"created"`
 }
 
 // Run is one execution of a source.
 type Run struct {
-	ID          string    `json:"id"`
-	SourceID    string    `json:"sourceId"`
-	SourceName  string    `json:"sourceName"`
-	Status      string    `json:"status"` // running | succeeded | failed
-	Started     time.Time `json:"started"`
-	Finished    time.Time `json:"finished,omitempty"`
-	Components  int       `json:"components"`
-	ProjectUUID string    `json:"projectUuid,omitempty"`
-	Error       string    `json:"error,omitempty"`
+	ID          string       `json:"id"`
+	SourceID    string       `json:"sourceId"`
+	SourceName  string       `json:"sourceName"`
+	Status      string       `json:"status"` // running | succeeded | failed
+	Started     time.Time    `json:"started"`
+	Finished    time.Time    `json:"finished,omitempty"`
+	Components  int          `json:"components"`
+	ProjectUUID string       `json:"projectUuid,omitempty"`
+	Error       string       `json:"error,omitempty"`
+	Echo        *EchoSummary `json:"echo,omitempty"`
+	Warnings    []string     `json:"warnings,omitempty"`
+}
+
+// EchoSummary is the Echo coverage of a run's components.
+type EchoSummary struct {
+	Status    string   `json:"status"` // full | partial | none | unknown
+	Eligible  int      `json:"eligible"`
+	Covered   int      `json:"covered"`
+	Unknown   int      `json:"unknown"`
+	Uncovered []string `json:"uncovered,omitempty"` // first few, as ecosystem:name@version
+}
+
+// Result is what a finished run reports.
+type Result struct {
+	Components  int
+	ProjectUUID string
+	Echo        *EchoSummary
+	Warnings    []string
 }
 
 type data struct {
@@ -152,7 +173,7 @@ func (s *Store) StartRun(src Source) Run {
 }
 
 // FinishRun records the outcome of a run.
-func (s *Store) FinishRun(id string, components int, projectUUID string, runErr error) {
+func (s *Store) FinishRun(id string, res Result, runErr error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i := range s.d.Runs {
@@ -161,7 +182,7 @@ func (s *Store) FinishRun(id string, components int, projectUUID string, runErr 
 		}
 		r := &s.d.Runs[i]
 		r.Finished = time.Now().UTC()
-		r.Components, r.ProjectUUID = components, projectUUID
+		r.Components, r.ProjectUUID, r.Echo, r.Warnings = res.Components, res.ProjectUUID, res.Echo, res.Warnings
 		if runErr != nil {
 			r.Status, r.Error = "failed", runErr.Error()
 		} else {

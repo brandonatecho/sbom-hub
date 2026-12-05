@@ -22,6 +22,7 @@ export function StatusBar({ status, generators }: { status?: Status; generators?
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {status?.dtrackReachable && <Badge variant="secondary">Dependency-Track {status.dtrackVersion}</Badge>}
         <Badge variant={status?.echoConfigured ? "secondary" : "outline"}>Echo key {status?.echoConfigured ? "set" : "not set"}</Badge>
+        <Badge variant={status?.echoRoutingConfigured ? "secondary" : "outline"} title="Libraries key, used to route builds through Echo">Echo routing {status?.echoRoutingConfigured ? "ready" : "not set"}</Badge>
         <Badge variant={status?.githubTokenConfigured ? "secondary" : "outline"}>GitHub token {status?.githubTokenConfigured ? "set" : "not set"}</Badge>
         {generators?.map((g) => (
           <Badge key={g.name} variant={g.available ? "secondary" : "outline"} title={`needs ${g.tool} on PATH`}>

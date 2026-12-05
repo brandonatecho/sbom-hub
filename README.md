@@ -25,6 +25,35 @@ with open source tools, pulls Echo's SBOMs, and loads all of it into one
 
 Local-path and git sources run the generator against the checked-out tree. Maven writes `target/bom.json` in that tree.
 
+## Prefer Echo (optional)
+
+Pass `--prefer-echo` (CLI) or tick **Prefer Echo** on a source (UI, `"preferEcho": true` in the API) to point
+dependencies at Echo's libraries wherever Echo has them. It is off by default.
+
+- **Build routing.** Maven resolves through `maven.echohq.com` using a generated mirror `settings.xml` and an
+  isolated local repository (so a cached upstream jar cannot mask Echo). SDK-style .NET projects restore through
+  `nuget.echohq.com` with a generated `NuGet.Config` and an isolated package folder. Credentials are read from
+  `SBOMHUB_ECHO_LIBRARIES_KEY` at run time and are never written to disk. If resolving through Echo fails,
+  sbom-hub retries against upstream and records a warning, because an SBOM job should not break on one
+  missing artifact. Legacy `packages.config` projects are not restored, so routing does not apply to them.
+- **Coverage.** Every distinct npm, PyPI, Maven, Go and NuGet package in the BOM is looked up in Echo's catalog.
+  *Covered* means Echo vets or builds it; Echo's index can also pass other packages through from upstream
+  (for example `System.*` NuGet packages), which are reported as not covered. Failed lookups are counted as
+  unknown, never as uncovered. The project is tagged `echo:full`, `echo:partial` or `echo:none`.
+- The BOM keeps the original coordinates: Echo serves its patched build under the same version
+  (`jackson-databind 2.18.4` resolves to `2.18.4+echo.1`), so a coordinate diff will not show it.
+
+```sh
+export SBOMHUB_ECHO_KEY_NAME=... SBOMHUB_ECHO_KEY=...                 # platform key: catalog lookups
+export SBOMHUB_ECHO_LIBRARIES_KEY_NAME=et-1 SBOMHUB_ECHO_LIBRARIES_KEY=...   # Libraries key: routing
+sbom-hub generate --prefer-echo ./my-java-app -o bom.json    # routed build + coverage on stderr
+sbom-hub echo-coverage bom.json                              # coverage for any CycloneDX BOM
+sbom-hub echo-config maven                                   # settings.xml to commit/adopt (also: nuget)
+```
+
+For npm, PyPI, Go and Gradle, adopt Echo with the setup guides linked from
+<https://docs.echohq.com/api/libraries-repository>; `echo-coverage` still reports their coverage.
+
 ## Quick start (Docker)
 
 ```sh
@@ -63,7 +92,8 @@ Secrets come from the environment only; the UI and API never return them.
 |---|---|
 | `SBOMHUB_DTRACK_URL`, `SBOMHUB_DTRACK_API_KEY` | Dependency-Track API server and key |
 | `SBOMHUB_GITHUB_TOKEN`, `SBOMHUB_GITHUB_API` | GitHub token; API base for GitHub Enterprise Server (`https://HOST/api/v3`) |
-| `SBOMHUB_ECHO_KEY_NAME`, `SBOMHUB_ECHO_KEY` | Echo access key (name + secret) |
+| `SBOMHUB_ECHO_KEY_NAME`, `SBOMHUB_ECHO_KEY` | Echo platform access key (name + secret): image SBOMs and coverage lookups |
+| `SBOMHUB_ECHO_LIBRARIES_KEY_NAME`, `SBOMHUB_ECHO_LIBRARIES_KEY` | Echo Libraries key (`et-N` username + key): `--prefer-echo` build routing |
 
 ## Security model
 
@@ -90,7 +120,7 @@ sha256sum --ignore-missing -c checksums.txt
 - GitHub Enterprise Server's SBOM export does not include license data.
 - Packages without a purl in a GitHub export are skipped.
 - Not yet supported: Dependency-Track SSO setup, scheduled runs, Echo image lookup by `repo:tag`
-  (digest only), Echo-patched Maven coordinate resolution.
+  (digest only), build routing for Gradle, npm, PyPI and Go (coverage is reported for them).
 
 ## Development
 

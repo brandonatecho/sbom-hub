@@ -18,9 +18,9 @@ func TestPersistenceAndRuns(t *testing.T) {
 		t.Fatalf("add: %v %v", src, err)
 	}
 	r := s.StartRun(src)
-	s.FinishRun(r.ID, 7, "uuid", nil)
+	s.FinishRun(r.ID, Result{Components: 7, ProjectUUID: "uuid"}, nil)
 	r2 := s.StartRun(src)
-	s.FinishRun(r2.ID, 0, "", errors.New("boom"))
+	s.FinishRun(r2.ID, Result{}, errors.New("boom"))
 
 	fi, err := os.Stat(p)
 	if err != nil || fi.Mode().Perm() != 0o600 {

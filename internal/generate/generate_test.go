@@ -189,3 +189,125 @@ func TestRegistry(t *testing.T) {
 		t.Fatalf("detect: %v %v", g, err)
 	}
 }
+
+func writeBOMRunner(calls *[][]string, failFirst bool) func(context.Context, string, string, ...string) ([]byte, error) {
+	n := 0
+	return func(_ context.Context, d, name string, args ...string) ([]byte, error) {
+		n++
+		*calls = append(*calls, append([]string{name}, args...))
+		if failFirst && n == 1 {
+			return nil, errors.New("404 from echo")
+		}
+		_ = os.MkdirAll(filepath.Join(d, "target"), 0o755)
+		return nil, os.WriteFile(filepath.Join(d, "target", "bom.json"), []byte("{}"), 0o644)
+	}
+}
+
+func TestMavenEchoRoutingUsesMirrorSettingsAndNoSecretOnDisk(t *testing.T) {
+	t.Setenv(LibrariesKeyEnv, "s3cret")
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "pom.xml"), []byte("<project/>"), 0o644)
+	var calls [][]string
+	var settingsBody string
+	run := writeBOMRunner(&calls, false)
+	m := &Maven{Run: func(ctx context.Context, d, name string, args ...string) ([]byte, error) {
+		for i, a := range args {
+			if a == "-s" {
+				b, _ := os.ReadFile(args[i+1])
+				settingsBody = string(b)
+			}
+		}
+		return run(ctx, d, name, args...)
+	}}
+	ctx := WithEchoRouting(context.Background(), EchoRouting{Username: "et-1"})
+	if _, err := m.Generate(ctx, dir); err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != 1 || !contains(calls[0], "-s") {
+		t.Fatalf("expected one routed call: %v", calls)
+	}
+	var repoLocal bool
+	for _, a := range calls[0] {
+		if strings.HasPrefix(a, "-Dmaven.repo.local=") {
+			repoLocal = true
+		}
+	}
+	if !repoLocal {
+		t.Fatal("routed builds need an isolated local repo so cached upstream jars cannot mask Echo")
+	}
+	if !strings.Contains(settingsBody, "https://maven.echohq.com") || !strings.Contains(settingsBody, "${env."+LibrariesKeyEnv+"}") {
+		t.Fatalf("settings: %s", settingsBody)
+	}
+	if strings.Contains(settingsBody, "s3cret") {
+		t.Fatal("the key must never be written to the settings file")
+	}
+}
+
+func TestMavenEchoFallsBackWithWarning(t *testing.T) {
+	t.Setenv(LibrariesKeyEnv, "k")
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "pom.xml"), []byte("<project/>"), 0o644)
+	var calls [][]string
+	var warnings []string
+	ctx := WithWarn(WithEchoRouting(context.Background(), EchoRouting{Username: "et-1"}), func(s string) { warnings = append(warnings, s) })
+	if _, err := (&Maven{Run: writeBOMRunner(&calls, true)}).Generate(ctx, dir); err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != 2 || contains(calls[1], "-s") {
+		t.Fatalf("second call must be plain upstream: %v", calls)
+	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "fell back to upstream") {
+		t.Fatalf("warnings: %v", warnings)
+	}
+}
+
+func TestMavenEchoRoutingWithoutKeyFallsBackNotSilently(t *testing.T) {
+	t.Setenv(LibrariesKeyEnv, "")
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "pom.xml"), []byte("<project/>"), 0o644)
+	var calls [][]string
+	var warnings []string
+	ctx := WithWarn(WithEchoRouting(context.Background(), EchoRouting{Username: "et-1"}), func(s string) { warnings = append(warnings, s) })
+	if _, err := (&Maven{Run: writeBOMRunner(&calls, false)}).Generate(ctx, dir); err != nil {
+		t.Fatal(err)
+	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], LibrariesKeyEnv) {
+		t.Fatalf("missing key must be reported: %v", warnings)
+	}
+}
+
+func TestDotnetEchoRestoresThroughEchoThenSkipsToolRestore(t *testing.T) {
+	t.Setenv(LibrariesKeyEnv, "k")
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "a.csproj"), []byte("<Project/>"), 0o644)
+	var order []string
+	var restoreArgs, toolArgs []string
+	run := func(_ context.Context, _ string, name string, a ...string) ([]byte, error) {
+		order = append(order, name)
+		if name == "dotnet" {
+			restoreArgs = a
+			return nil, nil
+		}
+		toolArgs = a
+		for i, v := range a {
+			if v == "-o" {
+				_ = os.WriteFile(filepath.Join(a[i+1], "bom.json"), []byte("{}"), 0o644)
+			}
+		}
+		return nil, nil
+	}
+	ctx := WithEchoRouting(context.Background(), EchoRouting{Username: "et-1"})
+	if _, err := (&Dotnet{Run: run}).Generate(ctx, dir); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(order, ",") != "dotnet,dotnet-cyclonedx" || !contains(restoreArgs, "--configfile") || !contains(restoreArgs, "--packages") || !contains(toolArgs, "-dpr") {
+		t.Fatalf("order=%v restore=%v tool=%v", order, restoreArgs, toolArgs)
+	}
+}
+
+func TestNuGetConfigIsEchoOnlyAndSecretFree(t *testing.T) {
+	c := NuGetConfig("et-1")
+	if !strings.Contains(c, "<clear />") || !strings.Contains(c, "nuget.echohq.com") || !strings.Contains(c, "%"+LibrariesKeyEnv+"%") {
+		t.Fatal(c)
+	}
+}

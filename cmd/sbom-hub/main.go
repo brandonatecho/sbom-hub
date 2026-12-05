@@ -4,9 +4,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/signal"
@@ -16,6 +18,7 @@ import (
 	"time"
 
 	"github.com/buildecho/sbom-hub/internal/dtrack"
+	"github.com/buildecho/sbom-hub/internal/echocover"
 	"github.com/buildecho/sbom-hub/internal/generate"
 	"github.com/buildecho/sbom-hub/internal/hub"
 	"github.com/buildecho/sbom-hub/internal/server"
@@ -27,7 +30,9 @@ const usage = `sbom-hub — one SBOM inventory for everything, including what Ec
 
 Usage:
   sbom-hub serve    [--addr 127.0.0.1:8088] [--data DIR]   run the API and web UI
-  sbom-hub generate [--type auto|maven|dotnet] [-o FILE] DIR   write a CycloneDX BOM
+  sbom-hub generate [--type auto|maven|dotnet] [--prefer-echo] [-o FILE] DIR   write a CycloneDX BOM
+  sbom-hub echo-coverage [--json] BOM.json                 which components Echo serves
+  sbom-hub echo-config maven|nuget                         print config that points a build at Echo
   sbom-hub convert  SPDX.json [-o FILE]                    SPDX -> CycloneDX
   sbom-hub upload   --name N --version V [--parent P] [--tag T]... BOM.json
   sbom-hub version
@@ -35,7 +40,8 @@ Usage:
 Environment:
   SBOMHUB_DTRACK_URL, SBOMHUB_DTRACK_API_KEY   Dependency-Track API server and key
   SBOMHUB_GITHUB_TOKEN, SBOMHUB_GITHUB_API     GitHub (or GHES, https://HOST/api/v3)
-  SBOMHUB_ECHO_KEY_NAME, SBOMHUB_ECHO_KEY      Echo access key (for echo-image sources)
+  SBOMHUB_ECHO_KEY_NAME, SBOMHUB_ECHO_KEY      Echo access key (image SBOMs, coverage lookups)
+  SBOMHUB_ECHO_LIBRARIES_KEY_NAME, SBOMHUB_ECHO_LIBRARIES_KEY   Echo Libraries key (--prefer-echo builds)
 `
 
 func main() {
@@ -51,6 +57,10 @@ func main() {
 		err = cmdGenerate(os.Args[2:])
 	case "convert":
 		err = cmdConvert(os.Args[2:])
+	case "echo-coverage":
+		err = cmdEchoCoverage(os.Args[2:])
+	case "echo-config":
+		err = cmdEchoConfig(os.Args[2:])
 	case "upload":
 		err = cmdUpload(os.Args[2:])
 	case "version", "--version":
@@ -72,6 +82,7 @@ func cfgFromEnv(dataDir string) hub.Config {
 		DataDir: dataDir, DTrackURL: os.Getenv("SBOMHUB_DTRACK_URL"), DTrackAPIKey: os.Getenv("SBOMHUB_DTRACK_API_KEY"),
 		GitHubAPI: os.Getenv("SBOMHUB_GITHUB_API"), GitHubToken: os.Getenv("SBOMHUB_GITHUB_TOKEN"),
 		EchoKeyName: os.Getenv("SBOMHUB_ECHO_KEY_NAME"), EchoKey: os.Getenv("SBOMHUB_ECHO_KEY"),
+		EchoLibrariesKeyName: os.Getenv("SBOMHUB_ECHO_LIBRARIES_KEY_NAME"),
 	}
 }
 
@@ -108,6 +119,7 @@ func cmdGenerate(args []string) error {
 	fs := flag.NewFlagSet("generate", flag.ExitOnError)
 	typ := fs.String("type", "auto", "auto, maven or dotnet")
 	out := fs.String("o", "", "output file (default stdout)")
+	preferEcho := fs.Bool("prefer-echo", false, "resolve dependencies through Echo and report Echo coverage on stderr")
 	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
 		return errors.New("generate needs exactly one directory")
@@ -126,9 +138,27 @@ func cmdGenerate(args []string) error {
 	if err != nil {
 		return err
 	}
-	bom, err := g.Generate(context.Background(), dir)
+	ctx := context.Background()
+	cfg := cfgFromEnv(os.TempDir())
+	if *preferEcho {
+		if cfg.EchoLibrariesKeyName == "" {
+			fmt.Fprintln(os.Stderr, "warning: SBOMHUB_ECHO_LIBRARIES_KEY_NAME is not set; the build is not routed through Echo")
+		} else {
+			ctx = generate.WithEchoRouting(ctx, generate.EchoRouting{Username: cfg.EchoLibrariesKeyName})
+		}
+		ctx = generate.WithWarn(ctx, func(m string) { fmt.Fprintln(os.Stderr, "warning:", m) })
+	}
+	bom, err := g.Generate(ctx, dir)
 	if err != nil {
 		return err
+	}
+	if *preferEcho {
+		rep, err := hub.New(cfg, nil).Coverage(ctx, bom)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "warning: coverage not checked:", err)
+		} else {
+			printCoverage(os.Stderr, rep, false)
+		}
 	}
 	return write(*out, bom)
 }
@@ -202,4 +232,74 @@ func write(path string, b []byte) error {
 
 func dtUpload(name, ver, parent string, tags []string, bom []byte) dtrack.Upload {
 	return dtrack.Upload{ProjectName: name, ProjectVersion: ver, ParentName: parent, ParentVersion: "1", Tags: tags, BOM: bom}
+}
+
+func cmdEchoCoverage(args []string) error {
+	fs := flag.NewFlagSet("echo-coverage", flag.ExitOnError)
+	asJSON := fs.Bool("json", false, "print the full report as JSON")
+	_ = fs.Parse(args)
+	if fs.NArg() != 1 {
+		return errors.New("echo-coverage needs one CycloneDX BOM file")
+	}
+	bom, err := os.ReadFile(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	rep, err := hub.New(cfgFromEnv(os.TempDir()), nil).Coverage(context.Background(), bom)
+	if err != nil {
+		return err
+	}
+	if *asJSON {
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		return enc.Encode(rep)
+	}
+	printCoverage(os.Stdout, rep, true)
+	return nil
+}
+
+// printCoverage is best-effort terminal output; write errors are not actionable.
+func printCoverage(w io.Writer, r *echocover.Report, verbose bool) {
+	p := func(format string, a ...any) { _, _ = fmt.Fprintf(w, format, a...) }
+	p("Echo coverage: %s. %d of %d distinct library packages are vetted or built by Echo", r.Status(), r.Covered, r.Eligible)
+	if r.Unknown > 0 {
+		p(" (%d lookups failed and are not counted)", r.Unknown)
+	}
+	p("; %d components in other ecosystems were not checked.\n", r.Ineligible)
+	for _, it := range r.Items {
+		switch {
+		case it.Error != "":
+			p("  ? %s:%s@%s  lookup failed: %s\n", it.Source, it.Name, it.Version, it.Error)
+		case !it.Covered:
+			p("  - %s:%s@%s  not vetted or built by Echo\n", it.Source, it.Name, it.Version)
+		case verbose:
+			extra := ""
+			if it.LatestPatched != "" {
+				extra = "  latest patched build (any version line): " + it.LatestPatched
+			}
+			if it.Malicious {
+				extra += "  (has malicious-release history)"
+			}
+			p("  + %s:%s@%s%s\n", it.Source, it.Name, it.Version, extra)
+		}
+	}
+}
+
+func cmdEchoConfig(args []string) error {
+	if len(args) != 1 {
+		return errors.New("usage: sbom-hub echo-config maven|nuget")
+	}
+	name := cfgFromEnv(os.TempDir()).EchoLibrariesKeyName
+	if name == "" {
+		name = "et-X"
+	}
+	switch args[0] {
+	case "maven":
+		fmt.Printf("# ~/.m2/settings.xml (or pass with mvn -s). Export %s with your Libraries key.\n%s", generate.LibrariesKeyEnv, generate.MavenSettings(name))
+	case "nuget":
+		fmt.Printf("# nuget.config next to your solution. Export %s with your Libraries key.\n%s", generate.LibrariesKeyEnv, generate.NuGetConfig(name))
+	default:
+		return fmt.Errorf("no generated config for %q; see https://docs.echohq.com/api/libraries-repository for npm, PyPI and Go", args[0])
+	}
+	return nil
 }

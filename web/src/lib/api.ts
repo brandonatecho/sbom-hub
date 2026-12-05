@@ -9,6 +9,7 @@ export type Source = {
   digest?: string
   parent?: string
   tags?: string[]
+  preferEcho?: boolean
   created: string
 }
 
@@ -22,6 +23,16 @@ export type Run = {
   components: number
   projectUuid?: string
   error?: string
+  warnings?: string[]
+  echo?: EchoSummary
+}
+
+export type EchoSummary = {
+  status: "full" | "partial" | "none" | "unknown"
+  eligible: number
+  covered: number
+  unknown: number
+  uncovered?: string[]
 }
 
 export type Generator = { name: string; tool: string; available: boolean }
@@ -33,6 +44,7 @@ export type Status = {
   dtrackVersion?: string
   dtrackError?: string
   echoConfigured: boolean
+  echoRoutingConfigured: boolean
   githubTokenConfigured: boolean
 }
 

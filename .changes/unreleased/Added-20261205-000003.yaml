@@ -1,0 +1,3 @@
+kind: Added
+body: Optional --prefer-echo flag (and a "Prefer Echo" source option in the UI). It routes Maven and SDK-style .NET dependency resolution through Echo's library indexes, with an upstream fallback and warning, and reports which packages Echo vets or builds. New echo-coverage and echo-config commands.
+time: 2026-12-05T10:30:00.000000-07:00

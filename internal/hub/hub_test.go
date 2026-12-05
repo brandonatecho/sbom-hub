@@ -1,8 +1,17 @@
 package hub
 
 import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/buildecho/sbom-hub/internal/generate"
 	"github.com/buildecho/sbom-hub/internal/store"
 )
 
@@ -39,5 +48,62 @@ func TestValidateSource(t *testing.T) {
 func TestSanitizeURL(t *testing.T) {
 	if got := SanitizeURL("https://u:p@dt.example.com:8080/x"); got != "https://dt.example.com:8080/x" {
 		t.Fatal(got)
+	}
+}
+
+func TestExecutePreferEchoTagsCoverageAndWarnsWithoutRoutingKey(t *testing.T) {
+	var uploaded map[string]any
+	dt := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut && r.URL.Path == "/api/v1/bom" {
+			_ = json.NewDecoder(r.Body).Decode(&uploaded)
+			_, _ = w.Write([]byte(`{"token":"t","projectUuid":"u1"}`))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer dt.Close()
+	echo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/v2/auth/token":
+			_, _ = w.Write([]byte(`{"token":"j"}`))
+		case strings.HasSuffix(r.URL.Path, "/maven/a:covered"):
+			_, _ = w.Write([]byte(`{"isVetted":true,"isEchoBuilt":true}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer echo.Close()
+
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "pom.xml"), []byte("<project/>"), 0o644)
+	h := New(Config{DataDir: t.TempDir(), DTrackURL: dt.URL, DTrackAPIKey: "k", EchoKeyName: "n", EchoKey: "k", EchoAPI: echo.URL}, nil)
+	h.Gens = generate.NewRegistryWith(func(_ context.Context, d, _ string, _ ...string) ([]byte, error) {
+		_ = os.MkdirAll(filepath.Join(d, "target"), 0o755)
+		return nil, os.WriteFile(filepath.Join(d, "target", "bom.json"),
+			[]byte(`{"components":[{"purl":"pkg:maven/a/covered@1"},{"purl":"pkg:maven/b/other@1"}]}`), 0o644)
+	})
+	res, err := h.Execute(context.Background(), store.Source{Name: "app", Version: "1", Type: "maven", Path: dir, PreferEcho: true, Tags: []string{"team:x"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Echo == nil || res.Echo.Status != "partial" || res.Echo.Covered != 1 || res.Echo.Eligible != 2 {
+		t.Fatalf("echo summary: %+v", res.Echo)
+	}
+	if len(res.Echo.Uncovered) != 1 || res.Echo.Uncovered[0] != "maven:b:other@1" {
+		t.Fatalf("uncovered: %v", res.Echo.Uncovered)
+	}
+	tags := fmt.Sprint(uploaded["projectTags"])
+	if !strings.Contains(tags, "echo:partial") || !strings.Contains(tags, "team:x") {
+		t.Fatalf("tags: %s", tags)
+	}
+	if len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0], "SBOMHUB_ECHO_LIBRARIES_KEY_NAME") {
+		t.Fatalf("expected a not-routed warning, got %v", res.Warnings)
+	}
+
+	// without the flag: no coverage lookups, no echo tag
+	uploaded = nil
+	res, err = h.Execute(context.Background(), store.Source{Name: "app", Version: "1", Type: "maven", Path: dir})
+	if err != nil || res.Echo != nil || strings.Contains(fmt.Sprint(uploaded["projectTags"]), "echo:") {
+		t.Fatalf("flag off must not touch Echo: %+v %v %v", res.Echo, err, uploaded["projectTags"])
 	}
 }

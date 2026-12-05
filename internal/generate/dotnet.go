@@ -53,6 +53,23 @@ func (d *Dotnet) Generate(ctx context.Context, dir string) ([]byte, error) {
 	if !ok {
 		return nil, ErrNotApplicable
 	}
+	// Legacy packages.config scans read the files directly and do no restore, so only
+	// SDK-style projects can be routed through Echo.
+	if r, ok := echoRouting(ctx); ok {
+		if legacy {
+			warn(ctx, "dotnet: packages.config projects are not restored, so Echo routing does not apply; use the coverage report")
+		} else {
+			b, err := d.run(ctx, dir, target, legacy, &r)
+			if err == nil {
+				return b, nil
+			}
+			warn(ctx, "dotnet: restoring through Echo failed, fell back to upstream: %v", err)
+		}
+	}
+	return d.run(ctx, dir, target, legacy, nil)
+}
+
+func (d *Dotnet) run(ctx context.Context, dir, target string, legacy bool, r *EchoRouting) ([]byte, error) {
 	outDir, err := os.MkdirTemp("", "sbomhub-dotnet-")
 	if err != nil {
 		return nil, err
@@ -62,6 +79,27 @@ func (d *Dotnet) Generate(ctx context.Context, dir string) ([]byte, error) {
 	args := []string{target, "-o", outDir, "-fn", "bom.json", "-F", "Json"}
 	if legacy {
 		args = append(args, "-rs") // scan recursively for packages.config
+	}
+	if r != nil {
+		if err := requireKeyEnv(); err != nil {
+			return nil, err
+		}
+		cfg, cleanup, err := writeTemp("NuGet.Config", NuGetConfig(r.Username))
+		if err != nil {
+			return nil, err
+		}
+		defer cleanup()
+		// An isolated packages folder: packages already in the global cache would otherwise satisfy
+		// the restore without ever contacting Echo.
+		pkgs, err := os.MkdirTemp("", "sbomhub-nuget-")
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = os.RemoveAll(pkgs) }()
+		if _, err := d.Run(ctx, dir, "dotnet", "restore", target, "--configfile", cfg, "--packages", pkgs, "--force", "--no-cache"); err != nil {
+			return nil, fmt.Errorf("dotnet restore through Echo failed: %w", err)
+		}
+		args = append(args, "-dpr") // we restored already; the tool must not restore from nuget.org again
 	}
 	if _, err := d.Run(ctx, dir, "dotnet-cyclonedx", args...); err != nil {
 		return nil, fmt.Errorf("dotnet sbom generation failed: %w", err)
