@@ -55,6 +55,10 @@ func (s *Server) routes() {
 	sub, _ := fs.Sub(distFS, "dist")
 	files := http.FileServerFS(sub)
 	s.mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		if _, err := fs.Stat(sub, "index.html"); err != nil {
+			http.Error(w, "web UI not built into this binary; run `make web` and rebuild (the API at /api is available)", http.StatusServiceUnavailable)
+			return
+		}
 		// SPA fallback: unknown non-asset paths serve index.html.
 		p := strings.TrimPrefix(r.URL.Path, "/")
 		if p != "" {

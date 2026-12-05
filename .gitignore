@@ -4,9 +4,9 @@
 coverage.out
 web/node_modules/
 web/.vite/
-# built UI is embedded into the binary; only the placeholder is tracked
+# built UI is embedded into the binary; only .gitkeep is tracked so go:embed always has a directory
 /internal/server/dist/*
-!/internal/server/dist/index.html
+!/internal/server/dist/.gitkeep
 .DS_Store
 .env
 *.local
