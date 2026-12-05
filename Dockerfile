@@ -20,7 +20,8 @@ FROM maven:3-eclipse-temurin-21
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git \
  && apt-get clean \
- && useradd --create-home --uid 10001 sbomhub
+ && useradd --create-home --uid 10001 sbomhub \
+ && install -d -o sbomhub -g sbomhub /home/sbomhub/data
 COPY --from=build /out/sbom-hub /usr/local/bin/sbom-hub
 USER 10001
 ENV HOME=/home/sbomhub

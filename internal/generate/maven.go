@@ -38,6 +38,8 @@ func (m *Maven) Generate(ctx context.Context, dir string) ([]byte, error) {
 		"-DoutputName=bom",
 		"-DschemaVersion=1.6",
 		"-DincludeTestScope=false",
+		// Many repos set maven.deploy.skip on the root; the plugin would otherwise skip them.
+		"-Dcyclonedx.skipNotDeployed=false",
 	}
 	if _, err := m.Run(ctx, dir, "mvn", args...); err != nil {
 		return nil, fmt.Errorf("maven sbom generation failed: %w", err)

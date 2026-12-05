@@ -30,6 +30,9 @@ func TestMavenGenerateUsesAggregateGoalAndReadsBOM(t *testing.T) {
 	if gotName != "mvn" || !strings.Contains(strings.Join(gotArgs, " "), CycloneDXMavenPlugin+":makeAggregateBom") {
 		t.Fatalf("unexpected command: %s %v", gotName, gotArgs)
 	}
+	if !contains(gotArgs, "-Dcyclonedx.skipNotDeployed=false") {
+		t.Fatalf("must include modules that skip deploy: %v", gotArgs)
+	}
 	if !strings.Contains(string(b), "CycloneDX") {
 		t.Fatalf("bom not returned: %s", b)
 	}
