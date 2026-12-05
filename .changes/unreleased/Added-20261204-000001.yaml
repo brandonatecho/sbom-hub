@@ -1,0 +1,3 @@
+kind: Added
+body: Initial release. Go backend and web UI that generate SBOMs for Maven and .NET projects, convert GitHub SPDX exports to CycloneDX, fetch Echo image SBOMs, and upload everything to OWASP Dependency-Track with owner, app ID and risk tags.
+time: 2026-12-04T23:59:00.000000-07:00

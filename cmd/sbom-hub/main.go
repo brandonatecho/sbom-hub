@@ -1,0 +1,205 @@
+// Command sbom-hub generates SBOMs for first-party code and feeds them, with
+// Echo's image SBOMs, into one OWASP Dependency-Track inventory.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/buildecho/sbom-hub/internal/dtrack"
+	"github.com/buildecho/sbom-hub/internal/generate"
+	"github.com/buildecho/sbom-hub/internal/hub"
+	"github.com/buildecho/sbom-hub/internal/server"
+	"github.com/buildecho/sbom-hub/internal/store"
+	"github.com/buildecho/sbom-hub/internal/version"
+)
+
+const usage = `sbom-hub — one SBOM inventory for everything, including what Echo doesn't serve.
+
+Usage:
+  sbom-hub serve    [--addr 127.0.0.1:8088] [--data DIR]   run the API and web UI
+  sbom-hub generate [--type auto|maven|dotnet] [-o FILE] DIR   write a CycloneDX BOM
+  sbom-hub convert  SPDX.json [-o FILE]                    SPDX -> CycloneDX
+  sbom-hub upload   --name N --version V [--parent P] [--tag T]... BOM.json
+  sbom-hub version
+
+Environment:
+  SBOMHUB_DTRACK_URL, SBOMHUB_DTRACK_API_KEY   Dependency-Track API server and key
+  SBOMHUB_GITHUB_TOKEN, SBOMHUB_GITHUB_API     GitHub (or GHES, https://HOST/api/v3)
+  SBOMHUB_ECHO_KEY_NAME, SBOMHUB_ECHO_KEY      Echo access key (for echo-image sources)
+`
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Fprint(os.Stderr, usage)
+		os.Exit(2)
+	}
+	var err error
+	switch os.Args[1] {
+	case "serve":
+		err = cmdServe(os.Args[2:])
+	case "generate":
+		err = cmdGenerate(os.Args[2:])
+	case "convert":
+		err = cmdConvert(os.Args[2:])
+	case "upload":
+		err = cmdUpload(os.Args[2:])
+	case "version", "--version":
+		fmt.Printf("sbom-hub %s (%s, %s)\n", version.Version, version.Commit, version.Date)
+	case "help", "-h", "--help":
+		fmt.Print(usage)
+	default:
+		fmt.Fprintf(os.Stderr, "unknown command %q\n\n%s", os.Args[1], usage)
+		os.Exit(2)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}
+
+func cfgFromEnv(dataDir string) hub.Config {
+	return hub.Config{
+		DataDir: dataDir, DTrackURL: os.Getenv("SBOMHUB_DTRACK_URL"), DTrackAPIKey: os.Getenv("SBOMHUB_DTRACK_API_KEY"),
+		GitHubAPI: os.Getenv("SBOMHUB_GITHUB_API"), GitHubToken: os.Getenv("SBOMHUB_GITHUB_TOKEN"),
+		EchoKeyName: os.Getenv("SBOMHUB_ECHO_KEY_NAME"), EchoKey: os.Getenv("SBOMHUB_ECHO_KEY"),
+	}
+}
+
+func cmdServe(args []string) error {
+	fs := flag.NewFlagSet("serve", flag.ExitOnError)
+	addr := fs.String("addr", "127.0.0.1:8088", "listen address (keep on loopback unless behind authentication)")
+	home, _ := os.UserHomeDir()
+	data := fs.String("data", filepath.Join(home, ".sbom-hub"), "data directory")
+	_ = fs.Parse(args)
+	if err := os.MkdirAll(*data, 0o700); err != nil {
+		return err
+	}
+	st, err := store.Open(filepath.Join(*data, "state.json"))
+	if err != nil {
+		return err
+	}
+	srv := &http.Server{Addr: *addr, Handler: server.New(hub.New(cfgFromEnv(*data), st)).Handler(), ReadHeaderTimeout: 10 * time.Second}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(sctx)
+	}()
+	fmt.Printf("sbom-hub %s listening on http://%s\n", version.Version, *addr)
+	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+func cmdGenerate(args []string) error {
+	fs := flag.NewFlagSet("generate", flag.ExitOnError)
+	typ := fs.String("type", "auto", "auto, maven or dotnet")
+	out := fs.String("o", "", "output file (default stdout)")
+	_ = fs.Parse(args)
+	if fs.NArg() != 1 {
+		return errors.New("generate needs exactly one directory")
+	}
+	dir, err := filepath.Abs(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	reg := generate.NewRegistry()
+	var g generate.Generator
+	if *typ == "auto" {
+		g, err = reg.Detect(dir)
+	} else {
+		g, err = reg.Get(*typ)
+	}
+	if err != nil {
+		return err
+	}
+	bom, err := g.Generate(context.Background(), dir)
+	if err != nil {
+		return err
+	}
+	return write(*out, bom)
+}
+
+func cmdConvert(args []string) error {
+	fs := flag.NewFlagSet("convert", flag.ExitOnError)
+	out := fs.String("o", "", "output file (default stdout)")
+	name := fs.String("name", "converted-app", "application name for the BOM")
+	_ = fs.Parse(args)
+	if fs.NArg() != 1 {
+		return errors.New("convert needs one SPDX JSON file")
+	}
+	in, err := os.ReadFile(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	bom, n, skipped, err := generate.SPDXToCycloneDX(in, *name)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(os.Stderr, "%d components, %d skipped (no purl)\n", n, skipped)
+	return write(*out, bom)
+}
+
+type multi []string
+
+func (m *multi) String() string     { return strings.Join(*m, ",") }
+func (m *multi) Set(v string) error { *m = append(*m, v); return nil }
+
+func cmdUpload(args []string) error {
+	fs := flag.NewFlagSet("upload", flag.ExitOnError)
+	name := fs.String("name", "", "Dependency-Track project name")
+	ver := fs.String("version", "", "project version")
+	parent := fs.String("parent", "", "parent portfolio project (created if missing)")
+	var tags multi
+	fs.Var(&tags, "tag", "project tag, repeatable (e.g. team:payments)")
+	_ = fs.Parse(args)
+	if fs.NArg() != 1 || *name == "" || *ver == "" {
+		return errors.New("upload needs --name, --version and one BOM file")
+	}
+	bom, err := os.ReadFile(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	h := hub.New(cfgFromEnv(os.TempDir()), nil)
+	dt, err := h.DT()
+	if err != nil {
+		return err
+	}
+	ctx := context.Background()
+	if *parent != "" {
+		if err := dt.EnsureParent(ctx, *parent, "1"); err != nil {
+			return err
+		}
+	}
+	res, err := dt.UploadBOM(ctx, dtUpload(*name, *ver, *parent, tags, bom))
+	if err != nil {
+		return err
+	}
+	fmt.Printf("uploaded; project %s, processing token %s\n", res.ProjectUUID, res.Token)
+	return nil
+}
+
+func write(path string, b []byte) error {
+	if path == "" {
+		_, err := os.Stdout.Write(append(b, '\n'))
+		return err
+	}
+	return os.WriteFile(path, b, 0o644) //nolint:gosec // SBOMs are not secret; user-chosen path
+}
+
+func dtUpload(name, ver, parent string, tags []string, bom []byte) dtrack.Upload {
+	return dtrack.Upload{ProjectName: name, ProjectVersion: ver, ParentName: parent, ParentVersion: "1", Tags: tags, BOM: bom}
+}

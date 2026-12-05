@@ -1,0 +1,1865 @@
+{
+ "SPDXID": "SPDXRef-DOCUMENT",
+ "comment": "Exact versions could not be resolved for some packages. For more information: https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/about-the-dependency-graph#dependencies-included.",
+ "creationInfo": {
+  "created": "2026-12-05T00:50:12Z",
+  "creators": [
+   "Tool: protobom-v0.0.0-20261204230027-c2187eacb625+dirty",
+   "Tool: GitHub.com-Dependency-Graph"
+  ]
+ },
+ "dataLicense": "CC0-1.0",
+ "documentNamespace": "https://spdx.org/spdxdocs/protobom/f377db69-747e-4f8b-8e50-036eb2d834a9",
+ "name": "com.github.DependencyTrack/dependency-track",
+ "packages": [
+  {
+   "SPDXID": "SPDXRef-maven-org.dependencytrack-cyclonedx-proto-5.3.0-SNAPSHOT-7c6587",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/org.dependencytrack/cyclonedx-proto@5.3.0-SNAPSHOT",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "org.dependencytrack:cyclonedx-proto",
+   "versionInfo": "5.3.0-SNAPSHOT"
+  },
+  {
+   "SPDXID": "SPDXRef-maven-org.dependencytrack-common-health-5.3.0-SNAPSHOT-7fe043",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/org.dependencytrack/common-health@5.3.0-SNAPSHOT",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "org.dependencytrack:common-health",
+   "versionInfo": "5.3.0-SNAPSHOT"
+  },
+  {
+   "SPDXID": "SPDXRef-maven-com.fasterxml.jackson.dataformat-jackson-dataformat-cbor-e04cee",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/com.fasterxml.jackson.dataformat/jackson-dataformat-cbor",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "com.fasterxml.jackson.dataformat:jackson-dataformat-cbor"
+  },
+  {
+   "SPDXID": "SPDXRef-maven-org.dependencytrack-apiserver-5.3.0-SNAPSHOT-9a4b12",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/org.dependencytrack/apiserver@5.3.0-SNAPSHOT",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "org.dependencytrack:apiserver",
+   "versionInfo": "5.3.0-SNAPSHOT"
+  },
+  {
+   "SPDXID": "SPDXRef-maven-org.dependencytrack-datanucleus-plugin-test-5.3.0-SNAPSHOT-e8067a",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/org.dependencytrack/datanucleus-plugin-test@5.3.0-SNAPSHOT",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "org.dependencytrack:datanucleus-plugin-test",
+   "versionInfo": "5.3.0-SNAPSHOT"
+  },
+  {
+   "SPDXID": "SPDXRef-maven-org.dependencytrack-plugin-testing-5.3.0-SNAPSHOT-5c274a",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/org.dependencytrack/plugin-testing@5.3.0-SNAPSHOT",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "org.dependencytrack:plugin-testing",
+   "versionInfo": "5.3.0-SNAPSHOT"
+  },
+  {
+   "SPDXID": "SPDXRef-maven-org.dependencytrack-dex-engine-api-5.3.0-SNAPSHOT-724d01",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/org.dependencytrack/dex-engine-api@5.3.0-SNAPSHOT",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "org.dependencytrack:dex-engine-api",
+   "versionInfo": "5.3.0-SNAPSHOT"
+  },
+  {
+   "SPDXID": "SPDXRef-maven-org.dependencytrack-net-support-5.3.0-SNAPSHOT-327033",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/org.dependencytrack/net-support@5.3.0-SNAPSHOT",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "org.dependencytrack:net-support",
+   "versionInfo": "5.3.0-SNAPSHOT"
+  },
+  {
+   "SPDXID": "SPDXRef-maven-org.dependencytrack-flyway-support-5.3.0-SNAPSHOT-2cfcd8",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/org.dependencytrack/flyway-support@5.3.0-SNAPSHOT",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "org.dependencytrack:flyway-support",
+   "versionInfo": "5.3.0-SNAPSHOT"
+  },
+  {
+   "SPDXID": "SPDXRef-maven-org.dependencytrack-dex-api-5.3.0-SNAPSHOT-23f236",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/org.dependencytrack/dex-api@5.3.0-SNAPSHOT",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "org.dependencytrack:dex-api",
+   "versionInfo": "5.3.0-SNAPSHOT"
+  },
+  {
+   "SPDXID": "SPDXRef-maven-org.dependencytrack-dex-engine-migration-5.3.0-SNAPSHOT-56cf11",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/org.dependencytrack/dex-engine-migration@5.3.0-SNAPSHOT",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "org.dependencytrack:dex-engine-migration",
+   "versionInfo": "5.3.0-SNAPSHOT"
+  },
+  {
+   "SPDXID": "SPDXRef-maven-org.dependencytrack-os-distro-metadata-5.3.0-SNAPSHOT-ffbebf",
+   "downloadLocation": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceLocator": "pkg:maven/org.dependencytrack/os-distro-metadata@5.3.0-SNAPSHOT",
+     "referenceType": "purl"
+    }
+   ],
+   "filesAnalyzed": false,
+   "name": "org.dependencytrack:os-distro-metadata",
+   "versionInfo": "5.3.0-SNAPSHOT"
+  },
+  {
+   "name": "no-purl-pkg",
+   "SPDXID": "SPDXRef-x"
+  }
+ ],
+ "relationships": [
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.jeremylong-open-vulnerability-clients-08cf67",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-actions-checkout-de0fac2e4500dabe0009e67214ff5f5447ce83dd-3ac792",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-tools.jackson-jackson-bom-3.3.0-0c9a4e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.swagger.core.v3-swagger-jaxrs2-jakarta-2.2.56-47f62f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.glassfish.jersey-jersey-bom-4.0.3-236213",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.swagger.core.v3-swagger-annotations-jakarta-2.2.56-d644de",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.cyclonedx-cyclonedx-core-java-13.5.0-9cf850",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jdbi-jdbi3-postgres-b17a6b",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.datanucleus-datanucleus-core-6.0.11-800f3e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.jetty.ee11-jetty-ee11-servlet-2e74cb",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-actions-github-script-3a2844b7e9c422d3c10d287c895573f7108da1b3-2dfe94",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-common-pagination-5.3.0-SNAPSHOT-db14da",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.owasp-security-logging-logback-4e3ae0",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-jakarta.json-jakarta.json-api-c1cf8f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.junit.jupiter-junit-jupiter-api-081c5c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-dev.cel-cel-0.15.0-50dbbb",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.junit-pioneer-junit-pioneer-2.3.0-b34d2a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.kafka-kafka-clients-4.4.0-0fc806",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.openapitools-openapi-generator-maven-plugin-7.27.0-fb2512",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-analyzer-oss-index-5.3.0-SNAPSHOT-696704",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jdbi-jdbi3-freemarker-726c79",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.datanucleus-datanucleus-core-77cb67",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.brotli-dec-0.1.2-c64f33",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.guava-guava-33.8.0-jre-8d7379",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-failsafe-plugin-3.6.1-a69e94",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.openfeign-feign-jackson-e76606",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-docker-setup-buildx-action-f87e5991a6d7451dcb8d9637bfbc97413f497069-7b82b0",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.openapitools-openapi-generator-maven-plugin-c92ae2",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-common-config-5.3.0-SNAPSHOT-8c6ec2",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.jimfs-jimfs-6c352c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-gem-kramdown-parser-gfm-1.1.0-192e97",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-proto-5.3.0-SNAPSHOT-ef0141",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-cache-provider-database-5.3.0-SNAPSHOT-746c26",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-dex-testing-5.3.0-SNAPSHOT-1461c8",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.datanucleus-javax.jdo-8c9029",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.owasp-security-logging-common-1.1.7-603260",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-surefire-plugin-bbd84e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-commons-logging-commons-logging-1.4.0-5b66f4",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.httpcomponents-httpmime-4.5.14-3e88ab",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.openfeign-feign-jaxrs3-39107d",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-actions-checkout-3d3c42e5aac5ba805825da76410c181273ba90b1-a75f5c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.freemarker-freemarker-2.3.35-58bffc",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.zaxxer-HikariCP-7.1.0-cd811c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-plugin-runtime-5.3.0-SNAPSHOT-9c1517",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-net.logstash.logback-logstash-logback-encoder-8.1-0aaaa2",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.httpcomponents-httpmime-b83647",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-compiler-plugin-3f3acf",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-cache-provider-memory-5.3.0-SNAPSHOT-38a21f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-plugin-testing-5.3.0-SNAPSHOT-5c274a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.minio-minio-9.0.4-a9fa3f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.datanucleus-datanucleus-maven-plugin-2176ec",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.httpcomponents.client5-httpclient5-5f5257",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-jar-plugin-3.5.1-28300a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.jetty.compression-jetty-compression-zstandard-be9d4e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.codehaus.mojo-exec-maven-plugin-3.7.0-b1b183",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-dessant-lock-threads-7266a7ce5c1df01b1c6db85bf8cd86c737dadbe7-d66548",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.felix-maven-bundle-plugin-6.2.0-889812",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.protobuf-protobuf-java-util-2d768a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.datanucleus-datanucleus-api-jdo-552568",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.datanucleus-datanucleus-rdbms-7d9101",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.dropwizard.flywaydb-flyway-bom-13.13.0-2da769",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-dependency-plugin-0a9c40",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-net.bytebuddy-byte-buddy-1.18.17-87cec1",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-swagger-model-converters-5.3.0-SNAPSHOT-1a263f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.glassfish.jersey.ext-jersey-micrometer-61b7ad",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-data-source-jvn-5.3.0-SNAPSHOT-74d9be",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-datanucleus-plugin-5.3.0-SNAPSHOT-1a3a89",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.awaitility-awaitility-fd43ef",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-gem-jekyll-seo-tag-2.8.0-d85697",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.slf4j-slf4j-simple-dd3f64",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.jackson.datatype-jackson-datatype-jsr310-d61f30",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.resilience4j-resilience4j-core-37c51e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.pebbletemplates-pebble-b3ce13",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-enforcer-plugin-149a9f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jetbrains.kotlin-kotlin-bom-2.4.21-5ea761",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.metaeffekt.core-ae-security-5e34ed",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-analyzer-snyk-5.3.0-SNAPSHOT-5904eb",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.openfeign-feign-core-1957c6",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-githubcodeql-action-init-1bd86f2fdb4b86187fa4059f16f31a3202acc9ea-68eec7",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-compiler-plugin-3.16.0-f72c96",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.mockito-mockito-bom-5.24.0-247f06",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.datanucleus-datanucleus-maven-plugin-6.0.1-14e464",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.adobe.testing-s3mock-testcontainers-70ab31",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.microprofile.health-microprofile-health-api-4.0.1-092fec",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-commons-codec-commons-codec-1.23.0-eeeb29",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.junit-pioneer-junit-pioneer-7a9758",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.github.ben-manes.caffeine-caffeine-3.3.1-d024c4",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-clean-plugin-3.5.0-6f5446",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-jakarta.mail-jakarta.mail-api-2.1.5-2d3332",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-data-source-github-5.3.0-SNAPSHOT-a0ab23",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-notification-publishing-5.3.0-SNAPSHOT-30c83a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-docker-setup-qemu-action-99012661954931238ded8c8b007157a8430204e1-c46efb",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.protobuf-protobuf-java-055070",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.smallrye.config-smallrye-config-core-060757",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.openfeign-feign-bom-13.18-ea539e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.codehaus.mojo-build-helper-maven-plugin-3.8.0-199488",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.smallrye.config-smallrye-config-bom-4.2.2-ea6a05",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-docker-build-push-action-c3c9e263c25d99ce0380d002d59b67737d91b0dc-8d8e9e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-info.picocli-picocli-4.7.7-6919fb",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.uuid-java-uuid-generator-5.2.0-24520c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-dev.cel-cel-5a6622",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.swagger.parser.v3-swagger-parser-2.1.49-0ad515",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.prometheus-prometheus-metrics-exposition-textformats-5ac39e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-kev-data-source-builtin-5.3.0-SNAPSHOT-f35d10",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.woodstox-woodstox-core-7.3.0-30efa7",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-migration-5.3.0-SNAPSHOT-dfd2c0",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-actions-upload-artifact-cf430e030ddbb5b0abf93d22962f4752f3646cd9-27c915",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.httpcomponents.client5-httpclient5-5.6.5-9bb05e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.micrometer-micrometer-bom-1.18.0-a45157",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.code.gson-gson-2.15.0-6f90fe",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-jakarta.activation-jakarta.activation-api-2.1.4-846e50",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-actions-download-artifact-9000827ccba6bdab643e8b6fd33ac0654aef8333-6c80c5",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.mockito-mockito-core-69f35e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.postgresql-postgresql-42.7.15-5442cd",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.mindrot-jbcrypt-bbd26c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.owasp-security-logging-common-473075",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.jackson.core-jackson-databind-bb6506",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.swagger.core.v3-swagger-core-jakarta-a6b1aa",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jacoco-jacoco-maven-plugin-0.8.16-ba24d7",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.github.kagkarlsson-db-scheduler-17.2.0-20076e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.datanucleus-javax.jdo-3.2.1-ef5c40",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.protobuf-protobuf-java-4.36.2-24d6f7",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-test-database-support-5.3.0-SNAPSHOT-876a62",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.diffplug.spotless-spotless-maven-plugin-3.12.0-55349d",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.micrometer-micrometer-registry-prometheus-b1d0c1",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-data-source-nvd-5.3.0-SNAPSHOT-f49a92",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.testcontainers-testcontainers-junit-jupiter-96963f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.glassfish.jersey.media-jersey-media-multipart-bd76c8",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.junit.jupiter-junit-jupiter-params-f48ca3",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-resources-plugin-3.5.0-f01130",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-file-storage-provider-s3-5.3.0-SNAPSHOT-a5975a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-alpine-model-5.3.0-SNAPSHOT-c2c976",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.jackson.jakarta.rs-jackson-jakarta-rs-json-provider-c95a68",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-actionscache-save-55cc8345863c7cc4c66a329aec7e433d2d1c52a9-8fc7ab",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-net.bytebuddy-byte-buddy-agent-1.18.17-9335ff",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.ascopes-protobuf-maven-plugin-5.1.12-5e4c6a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.nimbusds-oauth2-oidc-sdk-11.39-4c0992",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jdbi-jdbi3-core-ed615b",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-gem-jekyll-mermaid-1.0.0-c15de5",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-net.javacrumbs.json-unit-json-unit-assertj-6.4.1-a89d3e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-jakarta.platform-jakarta.jakartaee-bom-11.0.0-1858fc",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-package-metadata-resolution-5.3.0-SNAPSHOT-81de0f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.tngtech.archunit-archunit-junit5-7cbeaa",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.github.ben-manes.caffeine-caffeine-2a1603",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-actionscache-restore-55cc8345863c7cc4c66a329aec7e433d2d1c52a9-8830a0",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.diffplug.spotless-spotless-maven-plugin-2.97.0-91e9e7",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.hamcrest-hamcrest-core-3.0-f9438c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.crypto.tink-tink-0f3615",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-cyclonedx-proto-5.3.0-SNAPSHOT-7c6587",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.errorprone-errorproneannotations-2.53.0-93fbe6",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.github.package-url-packageurl-java-9a63d8",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-enforcer-plugin-3.7.0-471be4",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.datanucleus-datanucleus-rdbms-6.0.11-42472e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-net.javacrumbs.json-unit-json-unit-assertj-1bcbc9",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.github.luben-zstd-jni-a1d0d0",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.prometheus-prometheus-metrics-bom-1.10.0-8469a1",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.squareup.okhttp3-okhttp-jvm-5.5.1-f515c3",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.testcontainers-testcontainers-bom-2.0.5-40afa3",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.datanucleus-datanucleus-api-jdo-6.0.5-6f932e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.testcontainers-testcontainers-postgresql-96e0da",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jdbi-jdbi3-jackson2-ae4d44",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.flywaydb-flyway-database-postgresql-0ba54c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.kafka-kafka-clients-f17096",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-datanucleus-plugin-test-5.3.0-SNAPSHOT-e8067a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-alpine-server-5.3.0-SNAPSHOT-a5842b",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.assertj-assertj-core-fded4f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-smallrye-config-source-memory-5.3.0-SNAPSHOT-14bc43",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.prometheus-prometheus-metrics-exporter-httpserver-8231cd",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-dex-engine-5.1.0-SNAPSHOT-c94084",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.microsoft.sqlserver-mssql-jdbc-13.6.2.jre11-a00c27",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-surefire-report-plugin-3.6.1-c68d37",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.slf4j-jul-to-slf4j-c6955f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.micrometer-micrometer-core-fe93a9",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.parsson-jakarta.json-1.1.9-de4755",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.jetty-jetty-bom-12.1.15-214779",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-file-storage-provider-local-5.3.0-SNAPSHOT-a2cda5",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.testcontainers-testcontainers-kafka-5d34e3",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.slf4j-slf4j-nop-459dce",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-jakarta.validation-jakarta.validation-api-c9a65f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-jakarta.annotation-jakarta.annotation-api-da7dfa",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.mindrot-jbcrypt-0.4-61f8cc",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.hamcrest-hamcrest-3.0-d65082",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-us.springett-cpe-parser-3.0.1-e823b3",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-file-storage-api-5.3.0-SNAPSHOT-89e567",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.jackson.dataformat-jackson-dataformat-yaml-293666",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.cyclonedx-cyclonedx-core-java-79471f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.angus-angus-mail-aab1c5",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.postgresql-postgresql-d2f635",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.xerial.snappy-snappy-java-1.1.10.12-62af4a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.networknt-json-schema-validator-2.0.8-32deed",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-dependency-plugin-3.11.0-5ee787",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-plugin-api-5.3.0-SNAPSHOT-2a12ba",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.swagger.core.v3-swagger-annotations-jakarta-a85059",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-site-plugin-3.22.0-86891e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.junit-junit-bom-6.1.3-839edd",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jsonschema2pojo-jsonschema2pojo-maven-plugin-1.3.3-fe6771",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-notification-templating-5.3.0-SNAPSHOT-f46fa0",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-alpine-infra-5.3.0-SNAPSHOT-b9b647",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-common-datasource-5.3.0-SNAPSHOT-3a781b",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.junit.jupiter-junit-jupiter-0f4ea0",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jacoco-jacoco-maven-plugin-ec48a7",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.slf4j-slf4j-bom-2.0.20-eb91a2",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.microprofile.config-microprofile-config-api-3.1.3-68cc1f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.squareup.okhttp3-okhttp-jvm-0a1aa2",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-data-source-osv-5.3.0-SNAPSHOT-5bfaa8",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-us.springett-owasp-risk-rating-calculator-1.0.1-570165",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.wiremock-wiremock-standalone-20555f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.glassfish.jersey.test-framework.providers-jersey-test-framework-provider-grizzly2-bad63b",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.angus-angus-mail-2.0.5-a567f4",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.crypto.tink-tink-1.24.0-b07154",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jetbrains-annotations-26.1.0-3348a6",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.github.luben-zstd-jni-1.6.0-1-5c0bcd",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.resilience4j-resilience4j-bom-2.4.0-ae438b",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-ch.qos.logback-logback-core-1.6.8-d92a00",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.jetty.compression-jetty-compression-gzip-065850",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-data-source-api-5.3.0-SNAPSHOT-294f91",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.commons-commons-lang3-3.22.0-30a39c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.slf4j-slf4j-nop-2.0.20-0d2e2b",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-jar-plugin-8fc682",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.github.kagkarlsson-db-scheduler-fd221c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-file-storage-provider-memory-5.3.0-SNAPSHOT-10ab77",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.asahaf.javacron-javacron-1.4.0-efa653",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.nscuro-versatile-core-a59725",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-gem-jekyll-sitemap-1.4.0-88af66",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jdbi-jdbi3-bom-3.55.0-6fcc4a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.resilience4j-resilience4j-micrometer-f9ba14",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.codehaus.mojo-exec-maven-plugin-98b921",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-notification-api-5.3.0-SNAPSHOT-eb8d22",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-cache-api-5.3.0-SNAPSHOT-814fe6",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-assembly-plugin-17cd7c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.zaxxer-HikariCP-64da0c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-gem-jekyll-82acdf",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-mikepenz-action-junit-report-a16be3a69023e9bd7e748ede768b3282ea7b30ce-a8e727",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-dex-engine-migration-5.3.0-SNAPSHOT-56cf11",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.adobe.testing-s3mock-testcontainers-5.2.3-2522be",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.awaitility-awaitility-4.3.0-8c9697",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-analyzer-checkmarx-5.3.0-SNAPSHOT-f5f921",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-jdbi-support-5.3.0-SNAPSHOT-3666af",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.glassfish.jersey.media-jersey-media-json-jackson-09c0d2",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jsonschema2pojo-jsonschema2pojo-maven-plugin-ab9d16",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-codacy-codacy-coverage-reporter-action-89d6c85cfafaec52c72b6c5e8b2878d33104c699-45d562",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.github.package-url-packageurl-java-1.5.0-6ce5bc",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-ch.qos.logback-logback-classic-1.6.8-00c72e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jdbi-jdbi3-sqlobject-160045",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-alpine-common-5.3.0-SNAPSHOT-a862b0",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.slf4j-slf4j-api-13d614",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.microprofile.config-microprofile-config-api-6de62a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-jakarta.ws.rs-jakarta.ws.rs-api-49e711",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.networknt-json-schema-validator-4ec6c1",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jspecify-jspecify-1.0.1-7b6278",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.jackson-jackson-bom-2.23.0-f4f59c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.pebbletemplates-pebble-4.1.3-c8e6f9",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-alpine-parent-5.3.0-SNAPSHOT-d5666c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.minio-minio-38e517",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.flywaydb-flyway-core-3b45a0",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.microprofile.health-microprofile-health-api-be7f42",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.jimfs-jimfs-1.3.2-1c9388",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-os-distro-metadata-5.3.0-SNAPSHOT-ffbebf",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-release-plugin-3.3.1-4fa1ed",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.json-json-20260814-b6f3b2",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-kev-data-source-api-5.3.0-SNAPSHOT-605c07",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.testcontainers-testcontainers-ldap-e7ae67",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-imjasonh-setup-crane-feee3b6bb0d4c68370f256a4502498c9227e5c6b-4fbef1",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.owasp-security-logging-logback-1.1.7-4b8144",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-common-health-5.3.0-SNAPSHOT-7fe043",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.icegreen-greenmail-junit5-2.1.15-e4d296",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-jakarta.servlet-jakarta.servlet-api-6cdd43",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-ch.qos.logback-logback-core-d2b363",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.jackson.datatype-jackson-datatype-jdk8-c40758",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.glassfish.jersey.containers-jersey-container-servlet-71f539",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.glassfish.jersey.ext-jersey-bean-validation-ca23e1",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.resilience4j-resilience4j-circuitbreaker-1a43ea",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-net-support-5.3.0-SNAPSHOT-327033",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.errorprone-errorproneannotations-dacd15",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-dex-engine-5.3.0-SNAPSHOT-f40ed8",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.glassfish.jersey.core-jersey-client-18c966",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.jackson.core-jackson-annotations-ad69f6",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-githubcodeql-action-analyze-1bd86f2fdb4b86187fa4059f16f31a3202acc9ea-368db5",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-actions-dependency-review-action-2031cfc080254a8a887f58cffee85186f0e49e48-4bb238",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.jackson.dataformat-jackson-dataformat-cbor-e04cee",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.jetty.ee11-jetty-ee11-bom-12.1.15-45c423",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-deploy-plugin-3.2.0-b92b9c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.nscuro-versatile-core-0.26.3-8a0ec5",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-analyzer-internal-5.3.0-SNAPSHOT-f1dfb2",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.jetty.compression-jetty-compression-server-1046d3",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.ascopes-protobuf-maven-plugin-a7538e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.commons-commons-lang3-4a048c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-smallrye-config-secret-handler-file-5.3.0-SNAPSHOT-b0e41f",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-zizmorcore-zizmor-action-1b4550e929643b8b26a62303c6bd64814271a4f1-5eb73d",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-apiserver-5.3.0-SNAPSHOT-9a4b12",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.glassfish.jersey.inject-jersey-hk2-792ce8",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.testcontainers-testcontainers-4a29e0",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-dex-engine-api-5.3.0-SNAPSHOT-724d01",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-flyway-support-5.3.0-SNAPSHOT-2cfcd8",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.jeremylong-open-vulnerability-clients-9.0.8-0ce037",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-api-5.3.0-SNAPSHOT-42ebc3",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-analysis-api-5.3.0-SNAPSHOT-f34c40",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-plugin-config-5.3.0-SNAPSHOT-6df7cf",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.micrometer-micrometer-java11-19db0e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-us.springett-cpe-parser-c5dcd8",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.google.protobuf-protobuf-java-util-4.36.2-8924ec",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-common-init-5.3.0-SNAPSHOT-21353e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-package-metadata-api-5.3.0-SNAPSHOT-727662",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-secret-management-5.3.0-SNAPSHOT-3c3354",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-actions-attest-1e69f48acb82d1966a394da916b4c1698aa569d6-6937a7",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.nimbusds-oauth2-oidc-sdk-661570",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.jackson.jakarta.rs-jackson-jakarta-rs-base-17eb32",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-docker-login-action-8aa5831fb8d48d8f76594c7ddde61ae58019f550-27428a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-install-plugin-3.2.0-0f32ff",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.tngtech.archunit-archunit-junit5-1.5.1-69f1b6",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.github.mweirauch-micrometer-jvm-extras-0.3.0-d6b531",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-io.swagger.core.v3-swagger-maven-plugin-jakarta-972b01",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-analyzer-trivy-5.3.0-SNAPSHOT-5e6ff0",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.parsson-jakarta.json-867010",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-gem-jekyll-feed-0.17.0-c2905c",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.codehaus.mojo-build-helper-maven-plugin-a7e134",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jboss.logging-jboss-logging-3.6.3-d47290",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.wiremock-wiremock-standalone-3.13.2-dd272e",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-surefire-plugin-3.6.1-807c78",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.eclipse.jetty-jetty-server-c06c15",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-vuln-analyzer-vuln-db-5.3.0-SNAPSHOT-844adf",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.fasterxml.uuid-java-uuid-generator-ea6e60",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-githubactions-actions-setup-java-d1374f8ac74474200d16ef8ecee22c7ae7a51880-b9904a",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.testcontainers-testcontainers-mssqlserver-2168fa",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.assertj-assertj-core-3.27.7-0bfe3d",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.jspecify-jspecify-165333",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-com.icegreen-greenmail-junit5-c9ddb6",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-gem-jekyll-redirect-from-0.16.0-08fbb9",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.dependencytrack-dex-api-5.3.0-SNAPSHOT-23f236",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.metaeffekt.core-ae-security-0.160.0-906125",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.cyclonedx-cyclonedx-maven-plugin-2.9.3-7dac02",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-ch.qos.logback-logback-classic-0f7da6",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-net.logstash.logback-logstash-logback-encoder-dd1830",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-maven-org.apache.maven.plugins-maven-shade-plugin-3.6.2-d8a875",
+   "relationshipType": "DEPENDS_ON",
+   "spdxElementId": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e"
+  },
+  {
+   "relatedSpdxElement": "SPDXRef-github-DependencyTrack-dependency-track-main-e58a3e",
+   "relationshipType": "DESCRIBES",
+   "spdxElementId": "SPDXRef-DOCUMENT"
+  }
+ ],
+ "spdxVersion": "SPDX-2.3"
+}

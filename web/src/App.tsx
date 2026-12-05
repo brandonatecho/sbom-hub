@@ -1,0 +1,151 @@
+import { toast } from "sonner"
+import { AddSourceDialog } from "@/components/add-source-dialog"
+import { StatusBar } from "@/components/status-bar"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Toaster } from "@/components/ui/sonner"
+import { api, type Run } from "@/lib/api"
+import { usePoll } from "@/lib/use-poll"
+
+const when = (s?: string) => (s && !s.startsWith("0001") ? new Date(s).toLocaleString() : "—")
+const where = (s: { path?: string; gitUrl?: string; repo?: string; digest?: string }) =>
+  s.path ?? s.gitUrl ?? s.repo ?? (s.digest ? s.digest.slice(0, 19) + "…" : "—")
+
+function RunBadge({ status }: { status: Run["status"] }) {
+  const v = status === "failed" ? "destructive" : status === "running" ? "outline" : "secondary"
+  return <Badge variant={v}>{status}</Badge>
+}
+
+export default function App() {
+  const status = usePoll(api.status, 15000)
+  const gens = usePoll(api.generators)
+  const sources = usePoll(api.sources)
+  const runs = usePoll(api.runs, 3000)
+  const projects = usePoll(api.projects, 30000)
+
+  async function run(id: string, name: string) {
+    try {
+      await api.runSource(id)
+      toast.success(`Started ${name}`)
+      void runs.refresh()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Run failed to start")
+    }
+  }
+
+  async function remove(id: string, name: string) {
+    if (!window.confirm(`Remove ${name}? Its Dependency-Track project is not deleted.`)) return
+    try {
+      await api.deleteSource(id)
+      void sources.refresh()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Delete failed")
+    }
+  }
+
+  return (
+    <div className="mx-auto grid max-w-6xl gap-6 p-6">
+      <header className="grid gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">sbom-hub</h1>
+        <p className="text-sm text-muted-foreground">One SBOM inventory for everything, including what Echo doesn’t serve.</p>
+      </header>
+      <StatusBar status={status.data} generators={gens.data} />
+
+      <Tabs defaultValue="sources">
+        <TabsList>
+          <TabsTrigger value="sources">Sources</TabsTrigger>
+          <TabsTrigger value="runs">Runs</TabsTrigger>
+          <TabsTrigger value="inventory">Inventory</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="sources">
+          <Card>
+            <CardHeader className="flex-row items-start justify-between gap-4">
+              <div className="grid gap-1">
+                <CardTitle>Sources</CardTitle>
+                <CardDescription>Repos, directories and Echo images that feed the inventory.</CardDescription>
+              </div>
+              <div className="shrink-0"><AddSourceDialog onAdded={() => void sources.refresh()} /></div>
+            </CardHeader>
+            <CardContent>
+              {sources.error && <p className="text-sm text-destructive">{sources.error}</p>}
+              <Table>
+                <TableHeader>
+                  <TableRow><TableHead>Name</TableHead><TableHead>Type</TableHead><TableHead>Location</TableHead><TableHead>Tags</TableHead><TableHead className="text-right">Actions</TableHead></TableRow>
+                </TableHeader>
+                <TableBody>
+                  {sources.data?.length === 0 && (
+                    <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">No sources yet. Add one to get started.</TableCell></TableRow>
+                  )}
+                  {sources.data?.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell className="font-medium">{s.name} <span className="text-muted-foreground">{s.version}</span>{s.parent && <div className="text-xs text-muted-foreground">{s.parent}</div>}</TableCell>
+                      <TableCell><Badge variant="outline">{s.type}</Badge></TableCell>
+                      <TableCell className="max-w-64 truncate font-mono text-xs" title={where(s)}>{where(s)}</TableCell>
+                      <TableCell><div className="flex flex-wrap gap-1">{s.tags?.map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}</div></TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button size="sm" onClick={() => void run(s.id, s.name)}>Run</Button>
+                          <Button size="sm" variant="outline" onClick={() => void remove(s.id, s.name)}>Remove</Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="runs">
+          <Card>
+            <CardHeader><CardTitle>Runs</CardTitle><CardDescription>Generate, then upload. Refreshes every few seconds.</CardDescription></CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader><TableRow><TableHead>Source</TableHead><TableHead>Status</TableHead><TableHead>Components</TableHead><TableHead>Started</TableHead><TableHead>Detail</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {runs.data?.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">No runs yet.</TableCell></TableRow>}
+                  {runs.data?.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell className="font-medium">{r.sourceName}</TableCell>
+                      <TableCell><RunBadge status={r.status} /></TableCell>
+                      <TableCell>{r.status === "succeeded" ? r.components : "—"}</TableCell>
+                      <TableCell>{when(r.started)}</TableCell>
+                      <TableCell className="max-w-96 truncate text-xs text-muted-foreground" title={r.error}>{r.error ?? (r.projectUuid ? `project ${r.projectUuid}` : "")}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="inventory">
+          <Card>
+            <CardHeader><CardTitle>Inventory</CardTitle><CardDescription>Projects currently in Dependency-Track.</CardDescription></CardHeader>
+            <CardContent>
+              {projects.error && <p className="text-sm text-muted-foreground">{projects.error}</p>}
+              <Table>
+                <TableHeader><TableRow><TableHead>Project</TableHead><TableHead>Tags</TableHead><TableHead className="text-right">Components</TableHead><TableHead className="text-right">Vulnerabilities</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {projects.data?.map((p) => (
+                    <TableRow key={p.uuid}>
+                      <TableCell className="font-medium">{p.name} <span className="text-muted-foreground">{p.version}</span></TableCell>
+                      <TableCell><div className="flex flex-wrap gap-1">{p.tags?.map((t) => <Badge key={t.name} variant="secondary">{t.name}</Badge>)}</div></TableCell>
+                      <TableCell className="text-right">{p.metrics?.components ?? "—"}</TableCell>
+                      <TableCell className="text-right">{p.metrics ? p.metrics.vulnerabilities : "—"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+      <Toaster />
+    </div>
+  )
+}

@@ -1,0 +1,13 @@
+/dist/
+/sbom-hub
+*.test
+coverage.out
+web/node_modules/
+web/.vite/
+# built UI is embedded into the binary; only the placeholder is tracked
+/internal/server/dist/*
+!/internal/server/dist/index.html
+.DS_Store
+.env
+*.local
+target/

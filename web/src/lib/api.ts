@@ -1,0 +1,67 @@
+export type Source = {
+  id: string
+  name: string
+  version: string
+  type: string
+  path?: string
+  gitUrl?: string
+  repo?: string
+  digest?: string
+  parent?: string
+  tags?: string[]
+  created: string
+}
+
+export type Run = {
+  id: string
+  sourceId: string
+  sourceName: string
+  status: "running" | "succeeded" | "failed"
+  started: string
+  finished?: string
+  components: number
+  projectUuid?: string
+  error?: string
+}
+
+export type Generator = { name: string; tool: string; available: boolean }
+
+export type Status = {
+  dtrackConfigured: boolean
+  dtrackUrl: string
+  dtrackReachable?: boolean
+  dtrackVersion?: string
+  dtrackError?: string
+  echoConfigured: boolean
+  githubTokenConfigured: boolean
+}
+
+export type Project = {
+  uuid: string
+  name: string
+  version: string
+  tags?: { name: string }[]
+  metrics?: { components: number; vulnerabilities: number; critical: number; high: number } | null
+}
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    ...init,
+    headers: init?.body ? { "Content-Type": "application/json" } : undefined,
+  })
+  if (res.status === 204) return undefined as T
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`)
+  return body as T
+}
+
+export const api = {
+  status: () => req<Status>("/api/status"),
+  generators: () => req<Generator[]>("/api/generators"),
+  sources: () => req<Source[]>("/api/sources"),
+  addSource: (s: Partial<Source>) => req<Source>("/api/sources", { method: "POST", body: JSON.stringify(s) }),
+  deleteSource: (id: string) => req<void>(`/api/sources/${id}`, { method: "DELETE" }),
+  runSource: (id: string) => req<Run>(`/api/sources/${id}/run`, { method: "POST" }),
+  runs: () => req<Run[]>("/api/runs"),
+  projects: () => req<Project[]>("/api/projects"),
+}

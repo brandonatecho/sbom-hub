@@ -1,0 +1,171 @@
+// Package dtrack is a minimal OWASP Dependency-Track API client.
+package dtrack
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+)
+
+// Client talks to a Dependency-Track API server using a team API key.
+type Client struct {
+	BaseURL string
+	APIKey  string
+	HTTP    *http.Client
+}
+
+// New returns a client. baseURL is the API server root, e.g. http://localhost:8080.
+func New(baseURL, apiKey string) *Client {
+	return &Client{BaseURL: strings.TrimRight(baseURL, "/"), APIKey: apiKey, HTTP: http.DefaultClient}
+}
+
+// Upload describes one BOM submission.
+type Upload struct {
+	ProjectName    string
+	ProjectVersion string
+	ParentName     string // optional portfolio parent
+	ParentVersion  string
+	Tags           []string
+	BOM            []byte
+}
+
+// UploadResult is Dependency-Track's processing token and project id.
+type UploadResult struct {
+	Token       string `json:"token"`
+	ProjectUUID string `json:"projectUuid"`
+}
+
+// UploadBOM creates the project if needed and submits the BOM.
+func (c *Client) UploadBOM(ctx context.Context, u Upload) (*UploadResult, error) {
+	type tag struct {
+		Name string `json:"name"`
+	}
+	payload := map[string]any{
+		"projectName":    u.ProjectName,
+		"projectVersion": u.ProjectVersion,
+		"autoCreate":     true,
+		"bom":            base64.StdEncoding.EncodeToString(u.BOM),
+	}
+	if u.ParentName != "" {
+		payload["parentName"] = u.ParentName
+		payload["parentVersion"] = u.ParentVersion
+	}
+	if len(u.Tags) > 0 {
+		tags := make([]tag, len(u.Tags))
+		for i, t := range u.Tags {
+			tags[i] = tag{t}
+		}
+		payload["projectTags"] = tags
+	}
+	var res UploadResult
+	if err := c.do(ctx, http.MethodPut, "/api/v1/bom", payload, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+// EnsureParent creates a parent portfolio project if it does not exist.
+func (c *Client) EnsureParent(ctx context.Context, name, version string) error {
+	q := url.Values{"name": {name}, "version": {version}}
+	err := c.do(ctx, http.MethodGet, "/api/v1/project/lookup?"+q.Encode(), nil, nil)
+	if err == nil {
+		return nil
+	}
+	var he *HTTPError
+	if !errors.As(err, &he) || he.Status != http.StatusNotFound {
+		return err
+	}
+	return c.do(ctx, http.MethodPut, "/api/v1/project",
+		map[string]any{"name": name, "version": version, "classifier": "APPLICATION", "active": true}, nil)
+}
+
+// Version returns the server version; it also validates URL and key.
+func (c *Client) Version(ctx context.Context) (string, error) {
+	var v struct {
+		Version string `json:"version"`
+	}
+	if err := c.do(ctx, http.MethodGet, "/api/version", nil, &v); err != nil {
+		return "", err
+	}
+	return v.Version, nil
+}
+
+// Project is the subset of a Dependency-Track project the UI shows.
+type Project struct {
+	UUID    string `json:"uuid"`
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	Tags    []struct {
+		Name string `json:"name"`
+	} `json:"tags"`
+	Metrics *struct {
+		Components      int `json:"components"`
+		Vulnerabilities int `json:"vulnerabilities"`
+		Critical        int `json:"critical"`
+		High            int `json:"high"`
+	} `json:"metrics"`
+}
+
+// Projects lists projects (first page, up to 100).
+func (c *Client) Projects(ctx context.Context) ([]Project, error) {
+	var ps []Project
+	if err := c.do(ctx, http.MethodGet, "/api/v1/project?pageSize=100", nil, &ps); err != nil {
+		return nil, err
+	}
+	return ps, nil
+}
+
+// HTTPError is a non-2xx response from Dependency-Track.
+type HTTPError struct {
+	Status int
+	Body   string
+}
+
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf("dependency-track: HTTP %d: %s", e.Status, e.Body)
+}
+
+func (c *Client) do(ctx context.Context, method, path string, in, out any) error {
+	var body io.Reader
+	if in != nil {
+		b, err := json.Marshal(in)
+		if err != nil {
+			return err
+		}
+		body = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.BaseURL+path, body)
+	if err != nil {
+		return err
+	}
+	if in != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.APIKey != "" {
+		req.Header.Set("X-Api-Key", c.APIKey)
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+	if resp.StatusCode/100 != 2 {
+		msg := string(data)
+		if len(msg) > 300 {
+			msg = msg[:300]
+		}
+		return &HTTPError{Status: resp.StatusCode, Body: msg}
+	}
+	if out != nil {
+		return json.Unmarshal(data, out)
+	}
+	return nil
+}
