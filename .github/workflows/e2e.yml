@@ -1,0 +1,173 @@
+name: E2E (released binaries)
+
+# Exercises a published release the way a customer would: download, verify, generate SBOMs on a
+# Windows runner (a typical Windows/.NET shop), then upload them to a real Dependency-Track.
+# Manual only: it downloads release artifacts and starts Dependency-Track, so it is not a PR check.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release tag to test
+        default: v0.2.0
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download the Windows release
+        run: |
+          $v = $env:VERSION.TrimStart('v')
+          gh release download $env:VERSION --repo ${{ github.repository }} --pattern "sbom-hub_${v}_windows_amd64.zip" --pattern "checksums.txt*"
+          Get-ChildItem
+
+      - uses: sigstore/cosign-installer@v3
+
+      - name: Verify signature and checksum (README flow, on Windows)
+        run: |
+          $v = $env:VERSION.TrimStart('v')
+          cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json `
+            --certificate-identity-regexp 'https://github.com/buildecho/sbom-hub/\.github/workflows/release\.yml@refs/tags/v.*' `
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          if ($LASTEXITCODE -ne 0) { throw "cosign verification failed" }
+          $zip = "sbom-hub_${v}_windows_amd64.zip"
+          $expected = ((Select-String -Path checksums.txt -Pattern $zip -SimpleMatch).Line -split '\s+')[0]
+          $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($expected -ne $actual) { throw "checksum mismatch: $expected vs $actual" }
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP\sbom-hub"
+          "$env:RUNNER_TEMP\sbom-hub" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - name: Version
+        run: sbom-hub version
+
+      - name: Install generators (README prerequisites)
+        run: |
+          dotnet tool install --global CycloneDX
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          mvn -v
+      - uses: anchore/sbom-action/download-syft@v0
+
+      - name: Generator availability
+        run: |
+          Get-Command dotnet-cyclonedx, mvn, syft | Format-Table Name, Source
+
+      - name: .NET SDK project (dotnet-cyclonedx)
+        run: |
+          sbom-hub generate --type dotnet testdata/dotnet-app -o "$env:RUNNER_TEMP\dotnet-sdk.json"
+          $b = Get-Content "$env:RUNNER_TEMP\dotnet-sdk.json" -Raw | ConvertFrom-Json
+          if (-not ($b.components | Where-Object purl -like 'pkg:nuget/Newtonsoft.Json@12.0.3*')) { throw "Newtonsoft.Json 12.0.3 missing" }
+          "dotnet-sdk: $($b.components.Count) components"
+
+      - name: Legacy packages.config (.NET Framework)
+        run: |
+          sbom-hub generate --type dotnet testdata/dotnet-legacy -o "$env:RUNNER_TEMP\dotnet-legacy.json"
+          $b = Get-Content "$env:RUNNER_TEMP\dotnet-legacy.json" -Raw | ConvertFrom-Json
+          if (-not ($b.components | Where-Object purl -like 'pkg:nuget/EntityFramework@6.2.0*')) { throw "EntityFramework 6.2.0 missing" }
+          "dotnet-legacy: $($b.components.Count) components"
+
+      - name: Maven project
+        run: |
+          sbom-hub generate --type maven testdata/maven-app -o "$env:RUNNER_TEMP\maven.json"
+          $b = Get-Content "$env:RUNNER_TEMP\maven.json" -Raw | ConvertFrom-Json
+          if (-not ($b.components | Where-Object purl -like 'pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1*')) { throw "log4j-core 2.14.1 missing" }
+          "maven: $($b.components.Count) components"
+
+      - name: Deployed IIS-style folder (Syft, Windows path with drive letter)
+        run: |
+          dotnet publish testdata/dotnet-app -c Release -o "$env:RUNNER_TEMP\iis-site"
+          sbom-hub generate --type syft "$env:RUNNER_TEMP\iis-site" -o "$env:RUNNER_TEMP\iis-site.json"
+          $b = Get-Content "$env:RUNNER_TEMP\iis-site.json" -Raw | ConvertFrom-Json
+          if (-not ($b.components | Where-Object purl -like 'pkg:nuget/Newtonsoft.Json@12.0.3*')) { throw "Newtonsoft.Json missing from deployed folder" }
+          "iis-site: $($b.components.Count) components"
+
+      - name: Auto-detect falls back to Syft for a plain folder
+        run: sbom-hub generate "$env:RUNNER_TEMP\iis-site" -o "$env:RUNNER_TEMP\auto.json"
+
+      - name: Container image via Syft
+        run: |
+          sbom-hub generate --image busybox:latest -o "$env:RUNNER_TEMP\busybox.json"
+          $b = Get-Content "$env:RUNNER_TEMP\busybox.json" -Raw | ConvertFrom-Json
+          if ($b.bomFormat -ne 'CycloneDX') { throw "not a CycloneDX BOM" }
+
+      - name: Convert GitHub SPDX export
+        run: sbom-hub convert testdata/github-spdx.json -o "$env:RUNNER_TEMP\github.json"
+
+      - name: Server and UI smoke test on Windows
+        run: |
+          $p = Start-Process sbom-hub -ArgumentList 'serve','--addr','127.0.0.1:8088','--data',"$env:RUNNER_TEMP\hubdata" -PassThru -WindowStyle Hidden
+          try {
+            $ok = $false
+            1..20 | ForEach-Object { try { Invoke-RestMethod http://127.0.0.1:8088/api/healthz | Out-Null; $ok = $true; break } catch { Start-Sleep 1 } }
+            if (-not $ok) { throw "server did not start" }
+            $gens = Invoke-RestMethod http://127.0.0.1:8088/api/generators
+            $gens | Format-Table
+            foreach ($g in 'maven','dotnet','syft') { if (-not ($gens | Where-Object { $_.name -eq $g -and $_.available })) { throw "$g generator not available" } }
+            $html = (Invoke-WebRequest http://127.0.0.1:8088/ -UseBasicParsing).Content
+            if ($html -notmatch 'SBOM Hub') { throw "UI not served" }
+            # add and run a Maven source through the API (no Dependency-Track configured: must fail cleanly)
+            $src = Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri http://127.0.0.1:8088/api/sources `
+              -Body (@{ name='win-maven'; version='1'; type='maven'; path="$PWD\testdata\maven-app" } | ConvertTo-Json)
+            Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8088/api/sources/$($src.id)/run" | Out-Null
+            Start-Sleep 5
+            $run = (Invoke-RestMethod http://127.0.0.1:8088/api/runs)[0]
+            "run status: $($run.status) $($run.error)"
+            if ($run.status -ne 'failed' -or $run.error -notmatch 'not configured') { throw "expected a clean not-configured failure" }
+          } finally { Stop-Process -Id $p.Id -Force }
+
+      - name: Keep the Windows-generated SBOMs
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-boms
+          path: |
+            ${{ runner.temp }}/dotnet-sdk.json
+            ${{ runner.temp }}/dotnet-legacy.json
+            ${{ runner.temp }}/maven.json
+            ${{ runner.temp }}/iis-site.json
+            ${{ runner.temp }}/busybox.json
+            ${{ runner.temp }}/github.json
+
+  upload:
+    needs: windows
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: windows-boms, path: boms }
+
+      - name: Linux release binary
+        run: |
+          v="${VERSION#v}"
+          gh release download "$VERSION" --repo "${{ github.repository }}" --pattern "sbom-hub_${v}_linux_amd64.tar.gz"
+          tar xzf "sbom-hub_${v}_linux_amd64.tar.gz" sbom-hub && sudo mv sbom-hub /usr/local/bin/ && sbom-hub version
+
+      - name: Start Dependency-Track and create an API key (scripts/dt-bootstrap.sh)
+        run: |
+          docker compose up -d dtrack-apiserver dtrack-postgres
+          key="$(scripts/dt-bootstrap.sh)"
+          echo "::add-mask::$key"
+          echo "SBOMHUB_DTRACK_API_KEY=$key" >> "$GITHUB_ENV"
+          echo "SBOMHUB_DTRACK_URL=http://localhost:8080" >> "$GITHUB_ENV"
+
+      - name: Upload the Windows-generated SBOMs (README CLI flow)
+        run: |
+          sbom-hub upload --name dotnet-sdk    --version 1 --parent "Win Portfolio" --tag team:payments --tag appid:APP-1042 --tag risk:high boms/dotnet-sdk.json
+          sbom-hub upload --name dotnet-legacy --version 1 --parent "Win Portfolio" --tag team:lending boms/dotnet-legacy.json
+          sbom-hub upload --name maven-app     --version 1 --parent "Win Portfolio" boms/maven.json
+          sbom-hub upload --name iis-site      --version 1 --parent "Win Portfolio" boms/iis-site.json
+          sbom-hub upload --name busybox       --version 1 --parent "Win Portfolio" boms/busybox.json
+          sbom-hub upload --name github-export --version 1 --parent "Win Portfolio" boms/github.json
+
+      - name: Assert the inventory
+        env:
+          EXPECT_TAGS: "dotnet-sdk=team:payments,appid:APP-1042,risk:high"
+        run: scripts/assert-inventory.py dotnet-sdk dotnet-legacy maven-app iis-site busybox github-export

@@ -1,0 +1,3 @@
+kind: Added
+body: scripts/dt-bootstrap.sh prepares a fresh local Dependency-Track (admin password, Automation permissions, API key), and a manually triggered end-to-end workflow tests a published release on Windows and Linux.
+time: 2026-12-07T12:00:00.000000-07:00
