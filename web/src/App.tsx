@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Toaster } from "@/components/ui/sonner"
-import { api, type Project, type Run } from "@/lib/api"
+import { api, type Project, type Run, type Source } from "@/lib/api"
 import { usePoll } from "@/lib/use-poll"
 import logoDark from "@/assets/echo-logo-dark.svg"
 import logoLight from "@/assets/echo-logo-light.svg"
@@ -55,6 +55,19 @@ export default function App() {
   function openProject(uuid: string, name: string, version?: string, tags?: string[]) {
     setSelected({ uuid, name, version, tags })
     setTab("inventory")
+  }
+
+  /** Open a source's inventory: its newest successful run knows the Dependency-Track project;
+   *  failing that, match the project by name and version. */
+  function openSource(s: Source) {
+    const lastRun = runs.data?.find((r) => r.sourceId === s.id && r.status === "succeeded" && r.projectUuid)
+    const project = projects.data?.find((p) => p.name === s.name && p.version === s.version)
+    const uuid = lastRun?.projectUuid ?? project?.uuid
+    if (!uuid) {
+      toast.info(`${s.name} has not been uploaded yet. Press Run first.`)
+      return
+    }
+    openProject(uuid, s.name, s.version, s.tags)
   }
 
   async function run(id: string, name: string) {
@@ -122,7 +135,16 @@ export default function App() {
                   )}
                   {sources.data?.map((s) => (
                     <TableRow key={s.id}>
-                      <TableCell className="font-medium">{s.name} <span className="text-muted-foreground">{s.version}</span>{s.parent && <div className="text-xs text-muted-foreground">{s.parent}</div>}</TableCell>
+                      <TableCell className="font-medium">
+                        <button
+                          className="text-left underline-offset-4 hover:underline"
+                          title="Open this source's inventory"
+                          onClick={() => openSource(s)}
+                        >
+                          {s.name} <span className="text-muted-foreground">{s.version}</span>
+                        </button>
+                        {s.parent && <div className="text-xs text-muted-foreground">{s.parent}</div>}
+                      </TableCell>
                       <TableCell><div className="flex flex-wrap gap-1"><Badge variant="outline">{s.type}</Badge>{s.preferEcho && <Badge variant="secondary">prefer echo</Badge>}</div></TableCell>
                       <TableCell className="max-w-64 truncate font-mono text-xs" title={where(s)}>{where(s)}</TableCell>
                       <TableCell><div className="flex flex-wrap gap-1">{s.tags?.map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}</div></TableCell>
