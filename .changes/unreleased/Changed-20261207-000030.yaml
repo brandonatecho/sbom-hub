@@ -1,3 +1,0 @@
-kind: Changed
-body: The project now lives at github.com/brandonatecho/sbom-hub and is public. The Go module path, release signing identity and links changed accordingly. Releases before v0.5.1 were published from a private repository and are not available here.
-time: 2026-12-07T12:00:00.000000-07:00
