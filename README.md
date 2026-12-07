@@ -10,15 +10,174 @@
 One SBOM inventory for everything, including what [Echo](https://echohq.com) doesn't serve.
 
 Echo produces SBOMs for the images and libraries it builds. Your own first-party code (C#/.NET, Java,
-Angular, apps that never touch a container) is outside that. `sbom-hub` generates SBOMs for those
-with open source tools, pulls Echo's SBOMs, and loads all of it into one
+Angular, apps that never touch a container) is outside that. SBOM Hub generates SBOMs for those with
+open source tools, pulls Echo's SBOMs, and loads all of it into one
 [OWASP Dependency-Track](https://dependencytrack.org) inventory, tagged with owner, app ID and risk rating.
 
 ```
- Maven / .NET repos ──┐
- GitHub SBOM export ──┼──► sbom-hub (Go API + web UI) ──► Dependency-Track
+ Maven / .NET source ─┐
+ Deployed folders,    │
+ jars, images (Syft) ─┼──► SBOM Hub (Go API + web UI) ──► Dependency-Track
+ GitHub SBOM export ──┤
  Echo image SBOMs ────┘
 ```
+
+**Contents:** [Install](#install) · [Set up Dependency-Track](#set-up-dependency-track) ·
+[Run it](#run-it) · [Use it](#use-it) · [Use it in CI](#use-it-in-ci) ·
+[Source types](#source-types) · [Prefer Echo](#prefer-echo-optional) · [Troubleshooting](#troubleshooting) ·
+[Security](#security-model) · [Known limits](#known-limits)
+
+## Install
+
+You need three things: the `sbom-hub` program, the SBOM generators for the kinds of code you have, and a
+Dependency-Track server to hold the inventory. Pick the generators you need from the table.
+
+### 1. The program
+
+**Option A: release binary.** Download the archive for your OS and CPU from
+[Releases](../../releases) (linux, macOS and Windows; amd64 and arm64), verify it, and put `sbom-hub`
+(`sbom-hub.exe` on Windows) on your `PATH`.
+
+```sh
+# macOS / Linux example
+tar xzf sbom-hub_<version>_<os>_<arch>.tar.gz
+sudo mv sbom-hub /usr/local/bin/
+sbom-hub version
+```
+
+Verify the download before running it (needs [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)):
+
+```sh
+cosign verify-blob checksums.txt \
+  --bundle checksums.txt.sigstore.json \
+  --certificate-identity-regexp 'https://github.com/buildecho/sbom-hub/\.github/workflows/release\.yml@refs/tags/v.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+sha256sum --ignore-missing -c checksums.txt        # macOS: shasum -a 256 --ignore-missing -c checksums.txt
+```
+
+Windows builds are published but have not been tested on Windows yet. Use PowerShell syntax for the
+environment variables below (`$env:SBOMHUB_DTRACK_URL = "..."`).
+
+**Option B: Docker Compose** (runs Dependency-Track and SBOM Hub together; includes Maven, a JDK and Syft,
+but not the .NET tool). There is no published image yet, so clone this repository and build it:
+
+```sh
+git clone https://github.com/buildecho/sbom-hub && cd sbom-hub
+cp .env.example .env
+docker compose up -d --build
+```
+
+**Option C: from source.** Go (see `go.mod`), Node 24 and pnpm 10: `make web build`, then `./dist/sbom-hub`.
+
+### 2. The generators
+
+Install only what your code needs. `sbom-hub` shows which ones it can find at the top of the UI
+(and `GET /api/generators`).
+
+| You have | Install | Tested with |
+|---|---|---|
+| Maven projects (`pom.xml`) | Maven and a JDK on your `PATH` (`mvn`) | Maven 3.x, JDK 21 |
+| .NET source (SDK-style projects or legacy `packages.config`) | the .NET SDK, then `dotnet tool install --global CycloneDX` (the command is `dotnet-cyclonedx`; make sure `~/.dotnet/tools` is on your `PATH`) | CycloneDX 6.3.2 |
+| Deployed folders (IIS sites, `dotnet publish` output), jars/wars, container images | [Syft](https://github.com/anchore/syft#installation) (`syft`) | Syft 1.57.2 |
+| GitHub repos you only read through the API | nothing; set `SBOMHUB_GITHUB_TOKEN` | |
+
+### 3. Dependency-Track
+
+SBOM Hub uploads to a [Dependency-Track](https://docs.dependencytrack.org/getting-started/deploy-docker/) 5.x
+server (tested with 5.2.1). Use your existing one, or run the one in this repo's `compose.yaml`:
+`docker compose up -d dtrack-apiserver dtrack-frontend dtrack-postgres`.
+
+## Set up Dependency-Track
+
+Do this once. SBOM Hub needs an API key with permission to create projects and upload SBOMs.
+
+1. Open the Dependency-Track UI (<http://localhost:8081> with the compose stack), sign in as `admin` / `admin`,
+   and change the password.
+2. Go to *Administration → Access Management → Teams → Automation*. Make sure the team has the permissions
+   `BOM_UPLOAD`, `PORTFOLIO_MANAGEMENT` and `PROJECT_CREATION_UPLOAD`, then create an API key and copy it.
+3. Give SBOM Hub the server URL (the **API server**, port 8080 in the compose stack, not the UI) and the key:
+
+```sh
+export SBOMHUB_DTRACK_URL=http://localhost:8080
+export SBOMHUB_DTRACK_API_KEY=odt_...
+```
+
+With Docker Compose, put the key in `.env` as `SBOMHUB_DTRACK_API_KEY=...` and run `docker compose up -d` again.
+
+## Run it
+
+```sh
+sbom-hub serve              # web UI and API on http://127.0.0.1:8088
+```
+
+Open <http://127.0.0.1:8088>. The status bar should show *Dependency-Track 5.x* and the generators it found.
+Use `--addr` to change the address and `--data DIR` to change where state is kept (default `~/.sbom-hub/state.json`,
+mode 0600; in Docker it is the `hub-data` volume).
+
+With Docker, scan local source by mounting it read-only in `compose.yaml` (see the commented `volumes:` line)
+and use the container path, for example `/src/payments-web`.
+
+## Use it
+
+### In the web UI
+
+1. **Sources → Add source.** Choose a type, then fill in:
+   - **Project name and version**: how the application appears in Dependency-Track (for example `payments-web`, `1.4`).
+   - **Location**: a local path or git URL, a GitHub `owner/name`, an image reference, or an Echo image digest,
+     depending on the type (see [Source types](#source-types)).
+   - **Portfolio** (optional): a parent project to group applications, such as a business line. It is created if missing.
+   - **Owning team, App ID, Risk rating** (optional): stored as Dependency-Track tags (`team:`, `appid:`, `risk:`)
+     so you can filter the inventory by them. Tags are lower-cased by Dependency-Track.
+   - **Prefer Echo** (optional): see [Prefer Echo](#prefer-echo-optional).
+2. Press **Run** on the source. The **Runs** tab shows progress, the component count, Echo coverage (if
+   enabled) and any warnings or errors.
+3. The **Inventory** tab lists the projects now in Dependency-Track. Open Dependency-Track itself for components,
+   licenses, vulnerabilities and policy.
+
+Running a source again uploads a fresh SBOM to the same project.
+
+### On the command line
+
+```sh
+sbom-hub generate ./my-java-app -o bom.json            # SBOM for a source tree (type auto-detected)
+sbom-hub generate --type dotnet ./MyApp -o bom.json    # force a generator: maven, dotnet or syft
+sbom-hub generate --type syft 'C:\inetpub\mysite' -o bom.json   # a deployed folder (or a .war/.jar/.zip file)
+sbom-hub generate --image ghcr.io/org/app:1.2 -o bom.json       # a container image from a registry
+sbom-hub convert github-export.spdx.json -o bom.json   # GitHub's SPDX export -> CycloneDX
+
+sbom-hub upload --name payments-web --version 1.4 --parent "Retail" \
+  --tag team:payments --tag appid:APP-1042 --tag risk:high bom.json
+```
+
+`generate` and `convert` need no Dependency-Track. `upload` needs the two `SBOMHUB_DTRACK_*` variables.
+`sbom-hub help` lists everything.
+
+## Use it in CI
+
+The usual pattern is one pipeline step per repository that generates the SBOM where the code is built and
+uploads it. A GitHub Actions sketch for a .NET repo (adapt the names; this exact workflow has not been run):
+
+```yaml
+jobs:
+  sbom:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: dotnet tool install --global CycloneDX
+      - name: Get SBOM Hub
+        run: gh release download v0.2.0 --repo buildecho/sbom-hub --pattern '*windows_amd64.zip' && 7z x sbom-hub_*_windows_amd64.zip
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: ./sbom-hub.exe generate --type dotnet . -o bom.json
+      - run: >
+          ./sbom-hub.exe upload --name ${{ github.event.repository.name }} --version ${{ github.ref_name }}
+          --parent "Retail" --tag team:payments --tag appid:APP-1042 bom.json
+        env:
+          SBOMHUB_DTRACK_URL: ${{ secrets.DTRACK_URL }}
+          SBOMHUB_DTRACK_API_KEY: ${{ secrets.DTRACK_API_KEY }}
+```
+
+The same two commands work in any CI system: generate, then upload. For many repositories without touching
+their pipelines, use the `github` source type, which reads GitHub's own dependency-graph export for each repo.
 
 ## Source types
 
@@ -28,8 +187,8 @@ with open source tools, pulls Echo's SBOMs, and loads all of it into one
 | `dotnet` | [CycloneDX for .NET](https://github.com/CycloneDX/cyclonedx-dotnet) on `.sln`/`.csproj`; recursive `packages.config` scan for legacy .NET Framework | `dotnet-cyclonedx` |
 | `syft` | [Syft](https://github.com/anchore/syft) on a **deployed** folder or archive: an IIS site, `dotnet publish` output, a jar/war. No build or source needed | `syft` |
 | `image` | Syft on a container image straight from a registry (private registries use your Docker credentials) | `syft` |
-| `github` | GitHub dependency-graph SBOM export (SPDX), converted to CycloneDX because Dependency-Track only ingests CycloneDX | `SBOMHUB_GITHUB_TOKEN` |
-| `echo-image` | Echo image SBOM (CycloneDX) by digest | Echo access key |
+| `github` | GitHub dependency-graph SBOM export (SPDX), converted to CycloneDX because Dependency-Track only ingests CycloneDX. Location is `owner/name` | `SBOMHUB_GITHUB_TOKEN` (and `SBOMHUB_GITHUB_API` for GitHub Enterprise Server) |
+| `echo-image` | Echo image SBOM (CycloneDX) by digest. Use the `sha256:` digest of the amd64 or arm64 image | Echo access key |
 | `auto` | Detects Maven or .NET from a local directory or git URL; any other directory falls back to Syft | |
 
 ### Which generator for what
@@ -44,17 +203,25 @@ Syft sees what is deployed; the Maven and .NET generators see what a build resol
 | Repo you can only read through GitHub | `github` | Dependency-graph export, converted to CycloneDX |
 
 Local-path and git sources run the generator against the checked-out tree. Maven writes `target/bom.json` in that tree.
+A git source is cloned shallowly into a temporary directory and removed afterwards; use SSH keys or a credential
+helper for private repositories (credentials in the URL are rejected).
 
 ## Prefer Echo (optional)
 
 Pass `--prefer-echo` (CLI) or tick **Prefer Echo** on a source (UI, `"preferEcho": true` in the API) to point
-dependencies at Echo's libraries wherever Echo has them. It is off by default.
+dependencies at Echo's libraries wherever Echo has them. It is off by default. It needs two Echo keys, created in the
+Echo platform under *Settings → Keys*:
+
+```sh
+export SBOMHUB_ECHO_KEY_NAME=...  SBOMHUB_ECHO_KEY=...                       # platform key: catalog lookups
+export SBOMHUB_ECHO_LIBRARIES_KEY_NAME=et-1  SBOMHUB_ECHO_LIBRARIES_KEY=...   # Libraries key: build routing
+```
 
 - **Build routing.** Maven resolves through `maven.echohq.com` using a generated mirror `settings.xml` and an
   isolated local repository (so a cached upstream jar cannot mask Echo). SDK-style .NET projects restore through
   `nuget.echohq.com` with a generated `NuGet.Config` and an isolated package folder. Credentials are read from
   `SBOMHUB_ECHO_LIBRARIES_KEY` at run time and are never written to disk. If resolving through Echo fails,
-  sbom-hub retries against upstream and records a warning, because an SBOM job should not break on one
+  SBOM Hub retries against upstream and records a warning, because an SBOM job should not break on one
   missing artifact. Legacy `packages.config` projects are not restored, so routing does not apply to them.
 - **Coverage.** Every distinct npm, PyPI, Maven, Go and NuGet package in the BOM is looked up in Echo's catalog.
   *Covered* means Echo vets or builds it; Echo's index can also pass other packages through from upstream
@@ -64,47 +231,15 @@ dependencies at Echo's libraries wherever Echo has them. It is off by default.
   (`jackson-databind 2.18.4` resolves to `2.18.4+echo.1`), so a coordinate diff will not show it.
 
 ```sh
-export SBOMHUB_ECHO_KEY_NAME=... SBOMHUB_ECHO_KEY=...                 # platform key: catalog lookups
-export SBOMHUB_ECHO_LIBRARIES_KEY_NAME=et-1 SBOMHUB_ECHO_LIBRARIES_KEY=...   # Libraries key: routing
 sbom-hub generate --prefer-echo ./my-java-app -o bom.json    # routed build + coverage on stderr
 sbom-hub echo-coverage bom.json                              # coverage for any CycloneDX BOM
-sbom-hub echo-config maven                                   # settings.xml to commit/adopt (also: nuget)
+sbom-hub echo-config maven                                   # settings.xml to adopt in your own builds (also: nuget)
 ```
 
 For npm, PyPI, Go and Gradle, adopt Echo with the setup guides linked from
 <https://docs.echohq.com/api/libraries-repository>; `echo-coverage` still reports their coverage.
 
-## Quick start (Docker)
-
-```sh
-cp .env.example .env
-docker compose up -d --build        # Dependency-Track + sbom-hub
-```
-
-1. Open Dependency-Track at <http://localhost:8081>, sign in as `admin` / `admin`, change the password.
-2. *Administration → Access Management → Teams → Automation*: add `PORTFOLIO_MANAGEMENT` and
-   `PROJECT_CREATION_UPLOAD`, create an API key, put it in `.env` as `SBOMHUB_DTRACK_API_KEY`.
-3. `docker compose up -d`, then open <http://localhost:8088>, add a source and press **Run**.
-
-The container includes Maven and a JDK. For .NET, run `dotnet-cyclonedx` on your build agent and use
-`sbom-hub upload`, or run the `sbom-hub` binary where the .NET SDK is installed.
-
-## Binary
-
-Download from [Releases](../../releases) (linux/macOS/Windows, amd64/arm64) or build with `make web build`.
-
-```sh
-export SBOMHUB_DTRACK_URL=http://localhost:8080
-export SBOMHUB_DTRACK_API_KEY=...
-sbom-hub serve                                   # UI + API on http://127.0.0.1:8088
-
-sbom-hub generate ./my-java-app -o bom.json      # no Dependency-Track needed
-sbom-hub convert github-export.spdx.json -o bom.json
-sbom-hub upload --name payments-web --version 1.4 --parent "Retail" \
-  --tag team:payments --tag appid:APP-1042 --tag risk:high bom.json
-```
-
-### Configuration
+## Configuration reference
 
 Secrets come from the environment only; the UI and API never return them.
 
@@ -115,6 +250,19 @@ Secrets come from the environment only; the UI and API never return them.
 | `SBOMHUB_ECHO_KEY_NAME`, `SBOMHUB_ECHO_KEY` | Echo platform access key (name + secret): image SBOMs and coverage lookups |
 | `SBOMHUB_ECHO_LIBRARIES_KEY_NAME`, `SBOMHUB_ECHO_LIBRARIES_KEY` | Echo Libraries key (`et-N` username + key): `--prefer-echo` build routing |
 
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Status bar says *Dependency-Track is not configured* | `SBOMHUB_DTRACK_URL` / `SBOMHUB_DTRACK_API_KEY` were not set in the environment of the `sbom-hub serve` process. Restart it with them set. |
+| *Cannot reach Dependency-Track* | The URL must be the API server (port 8080 in the compose stack), reachable from where SBOM Hub runs. Inside Docker use `http://dtrack-apiserver:8080`. |
+| Upload fails with HTTP 401 or 403 | The key is wrong, or its team lacks `BOM_UPLOAD`, `PORTFOLIO_MANAGEMENT` or `PROJECT_CREATION_UPLOAD`. |
+| A generator shows *<tool> missing* | Install it (see [The generators](#2-the-generators)) and make sure it is on the `PATH` of the `sbom-hub` process. |
+| `dotnet-cyclonedx` fails with a "You must install .NET" message | The tool targets an older .NET runtime than the one installed. Set `DOTNET_ROLL_FORWARD=Major`, and if .NET was installed with a package manager also `DOTNET_ROOT` to the folder that contains `dotnet`. |
+| Maven run fails or finds nothing | Run `mvn -v` as the same user to confirm a JDK is found. Projects that set `maven.deploy.skip` are included. |
+| Run succeeds but Dependency-Track shows 0 vulnerabilities | See [Known limits](#known-limits): NuGet vulnerabilities need an OSV or similar data source. |
+| Run shows a warning *fell back to upstream* | Echo could not satisfy the build (or the Libraries key was missing). The SBOM was still produced from upstream packages. |
+
 ## Security model
 
 - The server binds to `127.0.0.1` by default and has **no authentication**. Local-path sources let
@@ -122,25 +270,22 @@ Secrets come from the environment only; the UI and API never return them.
   proxy before exposing it beyond localhost.
 - State-changing API calls must be same-origin JSON (CSRF guard).
 - Git URLs must be `https://`, `ssh://` or `git@host:path`, without embedded credentials.
-- Release checksums are signed with Sigstore keyless signing. Verify a download:
-
-```sh
-cosign verify-blob checksums.txt \
-  --bundle checksums.txt.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/buildecho/sbom-hub/\.github/workflows/release\.yml@refs/tags/v.*' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-sha256sum --ignore-missing -c checksums.txt
-```
+- Release checksums are signed with Sigstore keyless signing and releases carry build provenance
+  (`gh attestation verify <archive> --repo buildecho/sbom-hub`).
 
 ## Known limits
 
 - Dependency-Track matches vulnerabilities from its own data sources. Its built-in analyzer relies on
-  NVD CPE matching, which works poorly for NuGet packages. Enable the OSV data source (covers NuGet,
-  npm, Maven, PyPI, Go) or use another finding source such as Dependabot.
+  NVD CPE matching, which found no vulnerabilities for NuGet packages known to be vulnerable in testing.
+  The OSV data source covers NuGet, npm, Maven, PyPI and Go; enable it under *Administration →
+  Vulnerability Sources → OSV* in Dependency-Track. In testing, its mirror had not started two minutes after
+  enabling it through the API, so confirm findings appear before relying on it. Another finding source such as
+  Dependabot is a reasonable alternative.
 - GitHub Enterprise Server's SBOM export does not include license data.
 - Packages without a purl in a GitHub export are skipped.
 - Not yet supported: Dependency-Track SSO setup, scheduled runs, Echo image lookup by `repo:tag`
-  (digest only), build routing for Gradle, npm, PyPI and Go (coverage is reported for them).
+  (digest only), build routing for Gradle, npm, PyPI and Go (coverage is reported for them), published
+  container images, Windows testing.
 
 ## Development
 
