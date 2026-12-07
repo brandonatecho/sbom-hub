@@ -1,0 +1,3 @@
+kind: Added
+body: Settings sheet. The Dependency-Track URL and key, GitHub token and Echo keys can now be entered in the web UI (gear button, status pills and banners). A real environment variable - from .envrc, a shell profile, a container or service - always wins; the sheet shows each value as From environment, Saved here or Not set. Saved values are kept in a 0600 settings.json, applied immediately, honored by the command line, and secrets are never sent back to the browser. While listening on loopback the API now also rejects foreign Host headers (DNS-rebinding protection).
+time: 2026-12-07T21:00:00.000000-07:00

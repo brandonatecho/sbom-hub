@@ -1,6 +1,20 @@
 # Configuration and security
 
-Secrets come from the environment only; the UI and API never return them.
+Everything below can be set two ways: as an **environment variable**, or in the web UI's **Settings** (the gear button in the
+top right, or any status pill that is "not set").
+
+**The environment always wins.** If a variable is set in the environment that started SBOM Hub (`.envrc` with direnv, your
+shell profile, `docker run -e`, a service or CI setting), that value is used and the Settings sheet shows it as *From
+environment* and read-only. A value saved in Settings is used only for variables the environment leaves unset. If you save
+a value and later set the variable in the environment, the environment value takes over and the sheet says the saved one is
+ignored; you can clear it there. Changes made in Settings take effect immediately; changes to the environment need a restart.
+
+**Where saved values live.** In `settings.json` in the data directory (default `~/.sbom-hub`, or `--data`), readable only by
+you (mode 0600). They are stored as plain text, like a `.env` file would be, so in a shared or production setup prefer
+environment variables fed from a secret manager. The browser and the API never receive a saved secret back: a saved key
+shows as "Saved", never as its value. The command line (`generate`, `upload`, `echo-coverage`) also honors values saved in
+Settings, from the default data directory `~/.sbom-hub`; if you run `serve --data` with another directory, set the
+environment variables for the command line instead.
 
 | Variable | Purpose |
 |---|---|
@@ -13,7 +27,9 @@ Secrets come from the environment only; the UI and API never return them.
 
 ## Security model
 
-- The server binds to `127.0.0.1` by default and has **no authentication**. Local-path sources let whoever can reach
+- The server binds to `127.0.0.1` by default and has **no authentication**. While it listens on loopback it also refuses API
+  requests whose `Host` header is not `localhost`, `127.0.0.1` or `[::1]`, which stops a malicious web page from using DNS
+  rebinding to read or change your settings. (Behind a proxy that forwards other host names, bind to a non-loopback address.) Local-path sources let whoever can reach
   the API read directories the process can read. Put it behind an authenticating proxy before exposing it beyond
   localhost.
 - State-changing API calls must be same-origin JSON (CSRF guard).

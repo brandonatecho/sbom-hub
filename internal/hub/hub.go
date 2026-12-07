@@ -39,7 +39,10 @@ type Config struct {
 
 // Hub ties generators, the store and Dependency-Track together.
 type Hub struct {
-	Cfg   Config
+	Cfg Config
+	// CfgFn, when set, supplies the configuration on every use, so settings changed at runtime
+	// (the web UI's Settings sheet) take effect without a restart. Cfg is used otherwise.
+	CfgFn func() Config
 	Gens  *generate.Registry
 	Store *store.Store
 	Run   runner.Func
@@ -49,16 +52,31 @@ type Hub struct {
 	vuln   VulnData
 }
 
+// Config returns the current configuration.
+func (h *Hub) Config() Config {
+	if h.CfgFn != nil {
+		return h.CfgFn()
+	}
+	return h.Cfg
+}
+
+// ResetCaches forgets cached answers that depend on configuration (after a settings change).
+func (h *Hub) ResetCaches() {
+	h.vulnMu.Lock()
+	h.vulnAt = time.Time{}
+	h.vulnMu.Unlock()
+}
+
 func New(cfg Config, st *store.Store) *Hub {
 	return &Hub{Cfg: cfg, Gens: generate.NewRegistry(), Store: st, Run: runner.Exec}
 }
 
 // DT returns a Dependency-Track client or an error if it is not configured.
 func (h *Hub) DT() (*dtrack.Client, error) {
-	if h.Cfg.DTrackURL == "" {
+	if h.Config().DTrackURL == "" {
 		return nil, fmt.Errorf("dependency-track is not configured (set SBOMHUB_DTRACK_URL and SBOMHUB_DTRACK_API_KEY)")
 	}
-	return dtrack.New(h.Cfg.DTrackURL, h.Cfg.DTrackAPIKey), nil
+	return dtrack.New(h.Config().DTrackURL, h.Config().DTrackAPIKey), nil
 }
 
 var imageRefRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,254}$`)
@@ -106,19 +124,19 @@ func ValidateSource(s store.Source) error {
 func (h *Hub) BOM(ctx context.Context, s store.Source) ([]byte, error) {
 	switch s.Type {
 	case store.TypeGitHub:
-		api := h.Cfg.GitHubAPI
+		api := h.Config().GitHubAPI
 		if api == "" {
 			api = "https://api.github.com"
 		}
-		b, _, _, err := generate.GitHubSBOM(ctx, http.DefaultClient, api, h.Cfg.GitHubToken, s.Repo)
+		b, _, _, err := generate.GitHubSBOM(ctx, http.DefaultClient, api, h.Config().GitHubToken, s.Repo)
 		return b, err
 	case store.TypeEcho:
-		if h.Cfg.EchoKey == "" {
+		if h.Config().EchoKey == "" {
 			return nil, fmt.Errorf("echo access key not configured (set SBOMHUB_ECHO_KEY_NAME and SBOMHUB_ECHO_KEY)")
 		}
-		c := echoapi.New(h.Cfg.EchoKeyName, h.Cfg.EchoKey)
-		if h.Cfg.EchoAPI != "" {
-			c.Base = h.Cfg.EchoAPI
+		c := echoapi.New(h.Config().EchoKeyName, h.Config().EchoKey)
+		if h.Config().EchoAPI != "" {
+			c.Base = h.Config().EchoAPI
 		}
 		return c.ImageSBOM(ctx, s.Digest)
 	}
@@ -133,7 +151,7 @@ func (h *Hub) BOM(ctx context.Context, s store.Source) ([]byte, error) {
 
 	dir := s.Path
 	if s.GitURL != "" {
-		tmp, err := os.MkdirTemp(h.Cfg.DataDir, "clone-")
+		tmp, err := os.MkdirTemp(h.Config().DataDir, "clone-")
 		if err != nil {
 			return nil, err
 		}
@@ -165,12 +183,12 @@ func (h *Hub) BOM(ctx context.Context, s store.Source) ([]byte, error) {
 
 // echoCatalog returns a catalog client when the platform key is configured.
 func (h *Hub) echoCatalog() *echoapi.Client {
-	if h.Cfg.EchoKey == "" {
+	if h.Config().EchoKey == "" {
 		return nil
 	}
-	c := echoapi.New(h.Cfg.EchoKeyName, h.Cfg.EchoKey)
-	if h.Cfg.EchoAPI != "" {
-		c.Base = h.Cfg.EchoAPI
+	c := echoapi.New(h.Config().EchoKeyName, h.Config().EchoKey)
+	if h.Config().EchoAPI != "" {
+		c.Base = h.Config().EchoAPI
 	}
 	return c
 }
@@ -207,8 +225,8 @@ func (h *Hub) Execute(ctx context.Context, s store.Source) (store.Result, error)
 		return res, err
 	}
 	if s.PreferEcho {
-		if h.Cfg.EchoLibrariesKeyName != "" {
-			ctx = generate.WithEchoRouting(ctx, generate.EchoRouting{Username: h.Cfg.EchoLibrariesKeyName})
+		if h.Config().EchoLibrariesKeyName != "" {
+			ctx = generate.WithEchoRouting(ctx, generate.EchoRouting{Username: h.Config().EchoLibrariesKeyName})
 		} else {
 			warn("prefer-echo: SBOMHUB_ECHO_LIBRARIES_KEY_NAME is not set, so the build was not routed through Echo")
 		}

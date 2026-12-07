@@ -1,7 +1,9 @@
+import { Settings as SettingsIcon } from "lucide-react"
 import { lazy, Suspense, useState } from "react"
 import { toast } from "sonner"
 import { AddSourceSheet } from "@/components/add-source-sheet"
 import { ConfirmSheet } from "@/components/confirm-sheet"
+import { SettingsSheet } from "@/components/settings-sheet"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { ProjectDetail } from "@/components/project-detail"
 import { LocationCell, TagPills, TypeCell, VulnCell } from "@/components/source-cells"
@@ -53,6 +55,7 @@ export default function App() {
     setTab("docs")
     setSelected(null)
   }
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [removeTarget, setRemoveTarget] = useState<Source | null>(null)
   const [removing, setRemoving] = useState(false)
   const [tagTarget, setTagTarget] = useState<TagTarget | null>(null)
@@ -140,9 +143,21 @@ export default function App() {
             <p className="text-sm text-muted-foreground">One SBOM inventory for everything, including what Echo doesn’t serve.</p>
           </div>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button variant="outline" size="icon" aria-label="Settings" onClick={() => setSettingsOpen(true)} />
+              }
+            >
+              <SettingsIcon />
+            </TooltipTrigger>
+            <TooltipContent>Settings: Dependency-Track, GitHub and Echo connection details and keys</TooltipContent>
+          </Tooltip>
+          <ThemeToggle />
+        </div>
       </header>
-      <StatusBar status={status.data} generators={gens.data} onOpenDoc={openDoc} />
+      <StatusBar status={status.data} generators={gens.data} onOpenDoc={openDoc} onOpenSettings={() => setSettingsOpen(true)} />
 
       <Tabs value={tab} onValueChange={(v) => { setTab(String(v)); if (v !== "inventory") setSelected(null) }}>
         <TabsList className="w-full">
@@ -367,6 +382,15 @@ export default function App() {
         <p>SBOM Hub will forget this source and stop running it.</p>
         <p className="text-muted-foreground">Its project in Dependency-Track, with the components and vulnerabilities already uploaded, is not deleted.</p>
       </ConfirmSheet>
+      <SettingsSheet
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onSaved={() => {
+          void status.refresh()
+          void projects.refresh()
+        }}
+        onOpenDoc={openDoc}
+      />
       <TagSheet target={tagTarget} onClose={() => setTagTarget(null)} onSaved={tagsSaved} />
       <VulnSheet
         target={vulnTarget}

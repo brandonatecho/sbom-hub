@@ -11,8 +11,8 @@ const GENERATOR_USE: Record<string, string> = {
 
 /** One status pill: hover for what it means and how to fix it, click to open the relevant guide. */
 function Pill({
-  label, ok, title, body, open,
-}: { label: string; ok: boolean; title: string; body: string; open: () => void }) {
+  label, ok, title, body, open, action = "Click to open the guide.",
+}: { label: string; ok: boolean; title: string; body: string; open: () => void; action?: string }) {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -30,7 +30,7 @@ function Pill({
         <div className="grid gap-1">
           <p className="font-medium">{title}</p>
           <p>{body}</p>
-          <p className="opacity-70">Click to open the guide.</p>
+          <p className="opacity-70">{action}</p>
         </div>
       </TooltipContent>
     </Tooltip>
@@ -38,8 +38,13 @@ function Pill({
 }
 
 export function StatusBar({
-  status, generators, onOpenDoc,
-}: { status?: Status; generators?: Generator[]; onOpenDoc?: (slug: string, anchor?: string) => void }) {
+  status, generators, onOpenDoc, onOpenSettings,
+}: {
+  status?: Status
+  generators?: Generator[]
+  onOpenDoc?: (slug: string, anchor?: string) => void
+  onOpenSettings?: () => void
+}) {
   const link = (text: string, slug: string, anchor?: string) => (
     <button className="underline underline-offset-4" onClick={() => onOpenDoc?.(slug, anchor)}>{text}</button>
   )
@@ -49,7 +54,7 @@ export function StatusBar({
         <Alert>
           <AlertTitle>Dependency-Track is not configured</AlertTitle>
           <AlertDescription>
-            Set SBOMHUB_DTRACK_URL and SBOMHUB_DTRACK_API_KEY and restart. Sources can be registered but runs will fail until then. {link("Open the setup guide", "dependency-track")}.
+            Enter the server URL and API key in <button className="underline underline-offset-4" onClick={() => onOpenSettings?.()}>Settings</button> (or set SBOMHUB_DTRACK_URL and SBOMHUB_DTRACK_API_KEY in the environment). Sources can be registered but runs will fail until then. {link("Open the setup guide", "dependency-track")}.
           </AlertDescription>
         </Alert>
       )}
@@ -77,8 +82,9 @@ export function StatusBar({
             label="Dependency-Track not set"
             ok={false}
             title="Dependency-Track is not configured"
-            body="SBOM Hub uploads every SBOM to a Dependency-Track server. Set SBOMHUB_DTRACK_URL and SBOMHUB_DTRACK_API_KEY and restart."
-            open={() => onOpenDoc?.("dependency-track", "1-create-an-api-key")}
+            body="SBOM Hub uploads every SBOM to a Dependency-Track server. Enter its API URL and an API key in Settings (or set SBOMHUB_DTRACK_URL and SBOMHUB_DTRACK_API_KEY in the environment)."
+            open={() => onOpenSettings?.()}
+            action="Click to open Settings."
           />
         )}
         {status?.dtrackConfigured && status.dtrackReachable === false && (
@@ -87,7 +93,8 @@ export function StatusBar({
             ok={false}
             title="Cannot reach Dependency-Track"
             body={`${status.dtrackError ?? "No answer from the server."} The URL must be the API server (port 8080 in the compose stack), reachable from where SBOM Hub runs.`}
-            open={() => onOpenDoc?.("troubleshooting")}
+            open={() => onOpenSettings?.()}
+            action="Click to check the URL and key in Settings."
           />
         )}
         {status?.dtrackReachable && (
@@ -96,7 +103,8 @@ export function StatusBar({
             ok
             title="Connected to Dependency-Track"
             body={`Every SBOM is uploaded to ${status.dtrackUrl}, and the Inventory tab reads its projects, components and vulnerabilities from there.`}
-            open={() => onOpenDoc?.("dependency-track")}
+            open={() => onOpenSettings?.()}
+            action="Click to open Settings."
           />
         )}
         <Pill
@@ -106,9 +114,10 @@ export function StatusBar({
           body={
             status?.echoConfigured
               ? "Used to fetch Echo image SBOMs and to look up which packages Echo vets or builds (the Echo column and coverage badges)."
-              : "Without it, Echo image sources and Echo coverage do not work. Create a key in the Echo platform under Settings → Keys, then set SBOMHUB_ECHO_KEY_NAME and SBOMHUB_ECHO_KEY."
+              : "Without it, Echo image sources and Echo coverage do not work. Create a key in the Echo platform (Settings → Keys), then enter it in SBOM Hub's Settings (or set SBOMHUB_ECHO_KEY_NAME and SBOMHUB_ECHO_KEY)."
           }
-          open={() => onOpenDoc?.("prefer-echo")}
+          open={() => onOpenSettings?.()}
+          action="Click to open Settings."
         />
         <Pill
           label={`Echo routing ${status?.echoRoutingConfigured ? "ready" : "not set"}`}
@@ -117,9 +126,10 @@ export function StatusBar({
           body={
             status?.echoRoutingConfigured
               ? "The Echo Libraries key is set, so Prefer Echo can build Maven and .NET projects against Echo's patched libraries."
-              : "Needed for Prefer Echo to build against Echo's libraries. Create a Libraries key in the Echo platform (Settings → Keys) and set SBOMHUB_ECHO_LIBRARIES_KEY_NAME (et-N) and SBOMHUB_ECHO_LIBRARIES_KEY."
+              : "Needed for Prefer Echo to build against Echo's libraries. Create a Libraries key in the Echo platform (Settings → Keys) and enter its et-N name and key in SBOM Hub's Settings (or set SBOMHUB_ECHO_LIBRARIES_KEY_NAME and SBOMHUB_ECHO_LIBRARIES_KEY)."
           }
-          open={() => onOpenDoc?.("prefer-echo")}
+          open={() => onOpenSettings?.()}
+          action="Click to open Settings."
         />
         <Pill
           label={`GitHub token ${status?.githubTokenConfigured ? "set" : "not set"}`}
@@ -128,9 +138,10 @@ export function StatusBar({
           body={
             status?.githubTokenConfigured
               ? "github sources can read each repository's dependency-graph SBOM from GitHub."
-              : "github sources will fail without it. Set SBOMHUB_GITHUB_TOKEN (and SBOMHUB_GITHUB_API for GitHub Enterprise Server). Other source types are unaffected."
+              : "github sources will fail without it. Add a token in Settings (or set SBOMHUB_GITHUB_TOKEN; for GitHub Enterprise Server also the API URL). Other source types are unaffected."
           }
-          open={() => onOpenDoc?.("sources")}
+          open={() => onOpenSettings?.()}
+          action="Click to open Settings."
         />
         {generators?.map((g) => (
           <Pill

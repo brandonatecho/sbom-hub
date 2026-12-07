@@ -5,7 +5,8 @@
 | Symptom | Cause and fix |
 |---|---|
 | macOS says *"sbom-hub" Not Opened: Apple could not verify it is free of malware* | The download is quarantined and the binary is not notarized. Run `xattr -d com.apple.quarantine sbom-hub`; see [Install](01-install.md). |
-| Status bar says *Dependency-Track is not configured* | `SBOMHUB_DTRACK_URL` / `SBOMHUB_DTRACK_API_KEY` were not set in the environment of the `sbom-hub serve` process. Restart it with them set. See [Set up Dependency-Track](02-dependency-track.md). |
+| A value saved in Settings is not being used | The environment sets that variable and wins; Settings shows it as *From environment*. Change it where it is set (`.envrc`, shell profile, service config) and restart, or clear the environment variable. See [Configuration](07-configuration.md). |
+| Status bar says *Dependency-Track is not configured* | Enter the URL and API key in Settings (the gear, or the banner), or set `SBOMHUB_DTRACK_URL` / `SBOMHUB_DTRACK_API_KEY` in the environment of the `sbom-hub serve` process and restart it. See [Set up Dependency-Track](02-dependency-track.md). |
 | *Cannot reach Dependency-Track* | The URL must be the API server (port 8080 in the compose stack), reachable from where SBOM Hub runs. Inside Docker use `http://dtrack-apiserver:8080`. |
 | Upload fails with HTTP 401 or 403 | The key is wrong, or its team lacks `BOM_UPLOAD`, `PORTFOLIO_MANAGEMENT` or `PROJECT_CREATION_UPLOAD`. |
 | The per-component screen says vulnerabilities are hidden | The key's team lacks `VIEW_VULNERABILITY`. Add it in Dependency-Track (Administration → Access Management → Teams). |

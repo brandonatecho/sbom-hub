@@ -14,6 +14,14 @@ the container path, for example `/src/payments-web`.
 Hover over a tab, or a status pill at the top, to see what it means. Click a status pill to open the guide for it. Everything that needs more room or a decision (adding a source, editing tags, vulnerability details, confirming a removal) opens in a side sheet, never a pop-up window. The sun / monitor / moon switch in the top right chooses the light theme, the dark
 theme, or **System** (follow your operating system, and change with it). The choice is remembered in this browser.
 
+## Settings
+
+The gear button in the top right opens **Settings**: the Dependency-Track URL and API key, a GitHub token, and the Echo keys.
+Each field shows where its value comes from: *From environment* (set outside SBOM Hub; it wins and cannot be changed here),
+*Saved here*, or *Not set*. Saved secrets are never shown again; type a new value to replace one, or clear it. See
+[Configuration and security](07-configuration.md) for the precedence rules and where values are stored. The status pills at the
+top open the same sheet.
+
 ## 1. Add a source
 
 **Sources → Add source.** A source is anything that can produce an SBOM. Choose a type, then fill in:

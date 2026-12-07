@@ -114,7 +114,25 @@ export type TagsResult = {
   note?: string
 }
 
+export type Setting = {
+  key: string
+  label: string
+  group: string
+  help: string
+  secret: boolean
+  kind: "url" | "name" | "secret"
+  /** env: set in the environment (wins), saved: saved from this UI, unset: nowhere. */
+  source: "env" | "saved" | "unset"
+  /** The effective value; never present for secrets. */
+  value?: string
+  /** A value is saved here but the environment overrides it. */
+  shadowed?: boolean
+}
+
 export const api = {
+  settings: () => req<Setting[]>("/api/settings"),
+  saveSettings: (values: Record<string, string | null>) =>
+    req<Setting[]>("/api/settings", { method: "PUT", body: JSON.stringify({ values }) }),
   setTags: (body: { sourceId?: string; projectUuid?: string; tags: string[] }) =>
     req<TagsResult>("/api/tags", { method: "PUT", body: JSON.stringify(body) }),
   guides: () => req<Guide[]>("/api/docs"),

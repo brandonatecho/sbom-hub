@@ -19,6 +19,7 @@ import (
 	"github.com/buildecho/sbom-hub/internal/generate"
 	"github.com/buildecho/sbom-hub/internal/guides"
 	"github.com/buildecho/sbom-hub/internal/hub"
+	"github.com/buildecho/sbom-hub/internal/settings"
 	"github.com/buildecho/sbom-hub/internal/store"
 	"github.com/buildecho/sbom-hub/internal/version"
 )
@@ -32,8 +33,14 @@ type Server struct {
 	// Docs is the filesystem the Docs tab reads (README.md and docs/*.md); the binary's embedded guides by default.
 	Docs fs.FS
 	// UI is the built web UI (index.html and assets); the embedded build by default.
-	UI  fs.FS
-	mux *http.ServeMux
+	UI fs.FS
+	// Settings holds the values saved from the web UI; nil disables the Settings API.
+	Settings *settings.Store
+	// AllowedHosts, when set, restricts the API to requests whose Host header names one of these
+	// hosts (no port). It blocks DNS-rebinding attacks against a loopback-only server. Leave nil
+	// when running behind a proxy that forwards other host names.
+	AllowedHosts []string
+	mux          *http.ServeMux
 }
 
 func init() {
@@ -70,6 +77,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/runs", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, s.Hub.Store.Runs()) })
 	s.mux.HandleFunc("GET /api/docs", s.docsList)
 	s.mux.HandleFunc("GET /api/docs/{slug}", s.docsGet)
+	s.mux.HandleFunc("GET /api/settings", s.getSettings)
+	s.mux.HandleFunc("PUT /api/settings", s.putSettings)
 	s.mux.HandleFunc("PUT /api/tags", s.setTags)
 	s.mux.HandleFunc("GET /api/projects", s.projects)
 	s.mux.HandleFunc("GET /api/projects/{id}/components", s.components)
@@ -130,6 +139,10 @@ func (s *Server) serveIndex(w http.ResponseWriter, r *http.Request) {
 // localhost/internal use, so state-changing calls must be same-origin JSON.
 func (s *Server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.AllowedHosts != nil && strings.HasPrefix(r.URL.Path, "/api/") && !s.hostAllowed(r.Host) {
+			writeErr(w, 403, "host not allowed")
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/api/") && r.Method != http.MethodGet {
 			if o := r.Header.Get("Origin"); o != "" && !strings.HasSuffix(o, "://"+r.Host) {
 				writeErr(w, 403, "cross-origin request refused")
@@ -146,9 +159,60 @@ func (s *Server) guard(next http.Handler) http.Handler {
 	})
 }
 
+// hostAllowed reports whether a Host header (with or without port) names an allowed host.
+func (s *Server) hostAllowed(hostport string) bool {
+	h := hostport
+	if i := strings.LastIndex(h, ":"); i >= 0 && !strings.HasSuffix(h, "]") {
+		h = h[:i]
+	}
+	h = strings.ToLower(strings.Trim(h, "[]"))
+	for _, a := range s.AllowedHosts {
+		if h == strings.ToLower(a) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Server) getSettings(w http.ResponseWriter, _ *http.Request) {
+	if s.Settings == nil {
+		writeJSON(w, 200, []settings.Status{})
+		return
+	}
+	writeJSON(w, 200, s.Settings.Status())
+}
+
+// putSettings saves or clears values: {"values": {"SBOMHUB_X": "value", "SBOMHUB_Y": null}}.
+func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
+	if s.Settings == nil {
+		writeErr(w, 404, "settings are not enabled")
+		return
+	}
+	var in struct {
+		Values map[string]*string `json:"values"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&in); err != nil || len(in.Values) == 0 {
+		writeErr(w, 400, "send {\"values\": {\"SBOMHUB_...\": \"value\" or null}}")
+		return
+	}
+	if err := s.Settings.Set(in.Values); err != nil {
+		code := 400
+		if errors.Is(err, settings.ErrEnvOwned) {
+			code = 409
+		}
+		writeErr(w, code, err.Error())
+		return
+	}
+	s.Hub.ResetCaches()
+	writeJSON(w, 200, s.Settings.Status())
+}
+
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {
-	out := map[string]any{"dtrackConfigured": s.Hub.Cfg.DTrackURL != "", "dtrackUrl": hub.SanitizeURL(s.Hub.Cfg.DTrackURL),
-		"echoConfigured": s.Hub.Cfg.EchoKey != "", "echoRoutingConfigured": s.Hub.Cfg.EchoLibrariesKeyName != "" && os.Getenv(generate.LibrariesKeyEnv) != "", "githubTokenConfigured": s.Hub.Cfg.GitHubToken != ""}
+	cfg := s.Hub.Config()
+	out := map[string]any{"dtrackConfigured": cfg.DTrackURL != "", "dtrackUrl": hub.SanitizeURL(cfg.DTrackURL),
+		"echoConfigured": cfg.EchoKey != "", "echoRoutingConfigured": cfg.EchoLibrariesKeyName != "" && os.Getenv(generate.LibrariesKeyEnv) != "", "githubTokenConfigured": cfg.GitHubToken != ""}
 	if dt, err := s.Hub.DT(); err == nil {
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()

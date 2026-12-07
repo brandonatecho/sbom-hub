@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/buildecho/sbom-hub/internal/hub"
+	"github.com/buildecho/sbom-hub/internal/settings"
 	"github.com/buildecho/sbom-hub/internal/store"
 )
 
@@ -234,5 +236,133 @@ func TestEmptyCollectionsEncodeAsArrays(t *testing.T) {
 		if w.Code != 200 || strings.TrimSpace(w.Body.String()) == "null" || !strings.HasPrefix(strings.TrimSpace(w.Body.String()), "[") {
 			t.Errorf("%s: want a JSON array, got %d %q", path, w.Code, w.Body.String())
 		}
+	}
+}
+
+// settingsServer builds a server whose configuration is read live from the environment, like `serve`.
+func settingsServer(t *testing.T) (http.Handler, *Server) {
+	t.Helper()
+	for _, k := range []string{"SBOMHUB_DTRACK_URL", "SBOMHUB_DTRACK_API_KEY", "SBOMHUB_GITHUB_TOKEN"} {
+		t.Setenv(k, "")
+	}
+	dir := t.TempDir()
+	st, _ := store.Open(filepath.Join(dir, "state.json"))
+	h := hub.New(hub.Config{DataDir: dir}, st)
+	h.CfgFn = func() hub.Config {
+		return hub.Config{DataDir: dir, DTrackURL: os.Getenv("SBOMHUB_DTRACK_URL"), DTrackAPIKey: os.Getenv("SBOMHUB_DTRACK_API_KEY"), GitHubToken: os.Getenv("SBOMHUB_GITHUB_TOKEN")}
+	}
+	s := New(h)
+	cfg, _ := settings.Load(dir)
+	s.Settings = cfg
+	return s.Handler(), s
+}
+
+func TestSettingsSavedInTheUIApplyImmediatelyAndNeverLeak(t *testing.T) {
+	h, _ := settingsServer(t)
+	if w := do(h, "GET", "/api/status", "", nil); !strings.Contains(w.Body.String(), `"dtrackConfigured":false`) {
+		t.Fatalf("starts unconfigured: %s", w.Body)
+	}
+	body := `{"values":{"SBOMHUB_DTRACK_URL":"http://dt.example:8080","SBOMHUB_GITHUB_TOKEN":"ghp_SECRET_TOKEN_VALUE"}}`
+	if w := do(h, "PUT", "/api/settings", body, js); w.Code != 200 {
+		t.Fatalf("save: %d %s", w.Code, w.Body)
+	}
+	status := do(h, "GET", "/api/status", "", nil).Body.String()
+	if !strings.Contains(status, `"dtrackConfigured":true`) || !strings.Contains(status, `"githubTokenConfigured":true`) {
+		t.Fatalf("saved settings must take effect without a restart: %s", status)
+	}
+	for _, path := range []string{"/api/settings", "/api/status"} {
+		if b := do(h, "GET", path, "", nil).Body.String(); strings.Contains(b, "ghp_SECRET_TOKEN_VALUE") {
+			t.Fatalf("%s leaked a secret: %s", path, b)
+		}
+	}
+	list := do(h, "GET", "/api/settings", "", nil).Body.String()
+	if !strings.Contains(list, `"source":"saved"`) || !strings.Contains(list, "http://dt.example:8080") {
+		t.Fatalf("non-secret saved values and their source are shown: %s", list)
+	}
+	// clearing removes it again
+	if w := do(h, "PUT", "/api/settings", `{"values":{"SBOMHUB_DTRACK_URL":null}}`, js); w.Code != 200 {
+		t.Fatalf("clear: %d", w.Code)
+	}
+	if w := do(h, "GET", "/api/status", "", nil); !strings.Contains(w.Body.String(), `"dtrackConfigured":false`) {
+		t.Fatalf("cleared: %s", w.Body)
+	}
+}
+
+func TestEnvironmentVariablesOverrideTheUI(t *testing.T) {
+	t.Setenv("SBOMHUB_DTRACK_URL", "http://from-env.example:8080") // as .envrc / a shell profile would
+	// the server starts after the environment is set, as in real life
+	st, _ := store.Open(filepath.Join(t.TempDir(), "s.json"))
+	hh := hub.New(hub.Config{DataDir: t.TempDir()}, st)
+	hh.CfgFn = func() hub.Config { return hub.Config{DTrackURL: os.Getenv("SBOMHUB_DTRACK_URL")} }
+	s := New(hh)
+	s.Settings, _ = settings.Load(t.TempDir())
+	h := s.Handler()
+	w := do(h, "PUT", "/api/settings", `{"values":{"SBOMHUB_DTRACK_URL":"http://ui.example"}}`, js)
+	if w.Code != 409 || !strings.Contains(w.Body.String(), "set by the environment") {
+		t.Fatalf("a UI value must not override the environment: %d %s", w.Code, w.Body)
+	}
+	if got := os.Getenv("SBOMHUB_DTRACK_URL"); got != "http://from-env.example:8080" {
+		t.Fatalf("environment changed: %s", got)
+	}
+	if list := do(h, "GET", "/api/settings", "", nil).Body.String(); !strings.Contains(list, `"source":"env"`) {
+		t.Fatalf("the UI must say the environment owns it: %s", list)
+	}
+}
+
+func TestSettingsEndpointValidation(t *testing.T) {
+	h, _ := settingsServer(t)
+	for name, body := range map[string]string{
+		"empty":        `{}`,
+		"no values":    `{"values":{}}`,
+		"unknown key":  `{"values":{"PATH":"/evil"}}`,
+		"bad url":      `{"values":{"SBOMHUB_DTRACK_URL":"javascript:alert(1)"}}`,
+		"space in key": `{"values":{"SBOMHUB_DTRACK_API_KEY":"a b"}}`,
+		"extra field":  `{"values":{"SBOMHUB_DTRACK_URL":"http://x.example"},"admin":true}`,
+	} {
+		if w := do(h, "PUT", "/api/settings", body, js); w.Code != 400 {
+			t.Errorf("%s: want 400, got %d %s", name, w.Code, w.Body)
+		}
+	}
+	if w := do(h, "PUT", "/api/settings", `{"values":{"SBOMHUB_DTRACK_URL":"http://x.example"}}`, map[string]string{"Content-Type": "text/plain"}); w.Code != 415 {
+		t.Errorf("non-JSON must be refused, got %d", w.Code)
+	}
+	if w := do(h, "PUT", "/api/settings", `{"values":{"SBOMHUB_DTRACK_URL":"http://x.example"}}`, map[string]string{"Content-Type": "application/json", "Origin": "https://evil.example"}); w.Code != 403 {
+		t.Errorf("cross-origin write must be refused, got %d", w.Code)
+	}
+}
+
+func TestLoopbackServerRejectsForeignHostsAgainstDNSRebinding(t *testing.T) {
+	_, s := settingsServer(t)
+	s.AllowedHosts = []string{"localhost", "127.0.0.1", "::1"}
+	h := s.Handler()
+	get := func(host, path string) int {
+		r := httptest.NewRequestWithContext(context.Background(), "GET", path, nil)
+		r.Host = host
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	for _, ok := range []string{"localhost:8088", "127.0.0.1:8088", "[::1]:8088", "LOCALHOST"} {
+		if c := get(ok, "/api/settings"); c != 200 {
+			t.Errorf("%s should be allowed, got %d", ok, c)
+		}
+	}
+	for _, bad := range []string{"evil.example:8088", "attacker.com", "127.0.0.1.evil.example", ""} {
+		if c := get(bad, "/api/settings"); c != 403 {
+			t.Errorf("%q must be refused (a rebinding site resolving to 127.0.0.1 would otherwise read and write settings), got %d", bad, c)
+		}
+	}
+	if c := get("evil.example", "/"); c == 403 {
+		t.Error("only the API is host-restricted; the page itself is harmless")
+	}
+}
+
+func TestSettingsDisabledWhenNoStore(t *testing.T) {
+	h := newTestServer(t)
+	if w := do(h, "GET", "/api/settings", "", nil); w.Code != 200 || strings.TrimSpace(w.Body.String()) != "[]" {
+		t.Fatalf("get: %d %s", w.Code, w.Body)
+	}
+	if w := do(h, "PUT", "/api/settings", `{"values":{"SBOMHUB_DTRACK_URL":"http://x.example"}}`, js); w.Code != 404 {
+		t.Fatalf("put: %d", w.Code)
 	}
 }

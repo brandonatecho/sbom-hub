@@ -9,6 +9,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -25,6 +26,7 @@ import (
 	"github.com/buildecho/sbom-hub/internal/hub"
 	"github.com/buildecho/sbom-hub/internal/runner"
 	"github.com/buildecho/sbom-hub/internal/server"
+	"github.com/buildecho/sbom-hub/internal/settings"
 	"github.com/buildecho/sbom-hub/internal/store"
 	"github.com/buildecho/sbom-hub/internal/version"
 )
@@ -42,7 +44,7 @@ Usage:
   sbom-hub docs [GUIDE]                                    list the built-in guides, or print one
   sbom-hub version
 
-Environment:
+Environment (a real environment variable always wins over a value saved in the web UI's Settings):
   SBOMHUB_DTRACK_URL, SBOMHUB_DTRACK_API_KEY   Dependency-Track API server and key
   SBOMHUB_GITHUB_TOKEN, SBOMHUB_GITHUB_API     GitHub (or GHES, https://HOST/api/v3)
   SBOMHUB_ECHO_KEY_NAME, SBOMHUB_ECHO_KEY      Echo access key (image SBOMs, coverage lookups)
@@ -55,6 +57,11 @@ func main() {
 		os.Exit(2)
 	}
 	var err error
+	switch os.Args[1] {
+	case "generate", "convert", "upload", "echo-coverage", "echo-config":
+		// values saved in the web UI apply to the command line too (the environment still wins)
+		applySettings(defaultDataDir())
+	}
 	switch os.Args[1] {
 	case "serve":
 		err = cmdServe(os.Args[2:])
@@ -84,6 +91,34 @@ func main() {
 	}
 }
 
+func defaultDataDir() string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".sbom-hub")
+}
+
+// applySettings loads settings saved from the web UI and applies them to the environment for
+// every variable the real environment does not set. A damaged file is reported, not fatal.
+func applySettings(dir string) *settings.Store {
+	s, err := settings.Load(dir)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "warning: ignoring saved settings:", err)
+	}
+	s.Apply()
+	return s
+}
+
+// loopbackHosts are the Host header values accepted when the server listens only on loopback.
+func loopbackHosts(addr string) []string {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil
+	}
+	if host == "localhost" || net.ParseIP(host).IsLoopback() {
+		return []string{"localhost", "127.0.0.1", "::1"}
+	}
+	return nil
+}
+
 func cfgFromEnv(dataDir string) hub.Config {
 	return hub.Config{
 		DataDir: dataDir, DTrackURL: os.Getenv("SBOMHUB_DTRACK_URL"), DTrackAPIKey: os.Getenv("SBOMHUB_DTRACK_API_KEY"),
@@ -106,7 +141,13 @@ func cmdServe(args []string) error {
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Addr: *addr, Handler: server.New(hub.New(cfgFromEnv(*data), st)).Handler(), ReadHeaderTimeout: 10 * time.Second}
+	cfgStore := applySettings(*data)
+	h := hub.New(hub.Config{DataDir: *data}, st)
+	h.CfgFn = func() hub.Config { return cfgFromEnv(*data) } // read live, so Settings changes apply at once
+	api := server.New(h)
+	api.Settings = cfgStore
+	api.AllowedHosts = loopbackHosts(*addr)
+	srv := &http.Server{Addr: *addr, Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() {

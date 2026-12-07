@@ -10,7 +10,8 @@ Dependency-Track needs vulnerability data for .NET and Java.
 2. Go to *Administration → Access Management → Teams → Automation*. Make sure the team has the permissions
    `BOM_UPLOAD`, `PORTFOLIO_MANAGEMENT`, `PROJECT_CREATION_UPLOAD` and `VIEW_VULNERABILITY` (the last one lets the
    per-component screen show vulnerabilities), then create an API key and copy it.
-3. Give SBOM Hub the server URL (the **API server**, port 8080 in the compose stack, not the UI) and the key:
+3. Give SBOM Hub the server URL (the **API server**, port 8080 in the compose stack, not the UI) and the key, either in the
+   web UI (**Settings** in the top right, or the banner at the top of the page) or as environment variables:
 
 ```sh
 export SBOMHUB_DTRACK_URL=http://localhost:8080
