@@ -8,11 +8,11 @@ kinds:
   - label: Added
     auto: minor
   - label: Changed
-    auto: major
+    auto: minor # while 0.x, breaking changes bump minor (SemVer 2.0.0 section 4); switch to major at 1.0
   - label: Deprecated
     auto: minor
   - label: Removed
-    auto: major
+    auto: minor
   - label: Fixed
     auto: patch
   - label: Security

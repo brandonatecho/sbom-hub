@@ -1,3 +1,0 @@
-kind: Added
-body: Syft support for what is deployed rather than built. New "syft" source type (published .NET output, IIS site folders, jar/war archives) and "image" source type (container images from a registry), `generate --image REF`, auto-detect fallback to Syft for other directories, and Syft bundled in the Docker image.
-time: 2026-12-07T10:00:00.000000-07:00
