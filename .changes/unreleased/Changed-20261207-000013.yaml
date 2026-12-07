@@ -1,3 +1,0 @@
-kind: Changed
-body: Clicking a source's name in the Sources tab opens that source's component inventory. If the source has not been uploaded yet, the UI says to run it first.
-time: 2026-12-07T14:30:00.000000-07:00

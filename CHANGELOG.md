@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries are managed with [changie](https://changie.dev): add one with `changie new`.
 
 
+## [v0.3.0] - 2026-12-07
+### Added
+- Per-component screen. Click a project in the Inventory tab (or "View components" on a run) to see every component with version, type, license, vulnerabilities by severity with advisory links, and Echo coverage with the newest patched build; with search and "only vulnerable" / "only not covered by Echo" filters. The Inventory tab now shows vulnerability counts by severity.
+- .NET and Java vulnerability support. scripts/dt-enable-osv.sh enables Dependency-Track's OSV data source and waits for its data, the UI warns when NuGet or Maven advisories are missing so "0 vulnerabilities" is never mistaken for clean, and the bootstrap script now grants the VIEW_VULNERABILITY permission the component screen needs.
+- Built-in documentation. The README is now an overview and eight guides (install, Dependency-Track setup, using the UI, source types, CLI and CI, Prefer Echo, configuration, troubleshooting) live in docs/. They are embedded in the binary, shown in a new Docs tab with in-app navigation, copy buttons and links from the status banners, and printed by `sbom-hub docs`.
+### Changed
+- Clicking a source's name in the Sources tab opens that source's component inventory. If the source has not been uploaded yet, the UI says to run it first.
+- The Inventory tab shows each application's source Type and Location, the Sources tab shows each source's vulnerabilities, and hovering a tab explains what it does.
+- Portfolios are now marked in the Inventory tab. A portfolio row shows a "portfolio" badge, how many applications it holds and their combined components and vulnerabilities, with its applications nested underneath; click it to collapse or expand.
+- The tabs now span the full width of the page, each taking an equal share.
+
 ## [v0.2.1] - 2026-12-07
 ### Added
 - scripts/dt-bootstrap.sh prepares a fresh local Dependency-Track (admin password, Automation permissions, API key), and a manually triggered end-to-end workflow tests a published release on Windows and Linux.

@@ -1,3 +1,0 @@
-kind: Added
-body: .NET and Java vulnerability support. scripts/dt-enable-osv.sh enables Dependency-Track's OSV data source and waits for its data, the UI warns when NuGet or Maven advisories are missing so "0 vulnerabilities" is never mistaken for clean, and the bootstrap script now grants the VIEW_VULNERABILITY permission the component screen needs.
-time: 2026-12-07T14:05:00.000000-07:00
