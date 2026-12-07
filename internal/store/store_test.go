@@ -38,3 +38,14 @@ func TestPersistenceAndRuns(t *testing.T) {
 		t.Fatal("delete failed")
 	}
 }
+
+func TestEmptyListsAreNeverNil(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// json.Marshal(nil slice) is "null", which crashed the web UI on a fresh install
+	if s.Sources() == nil || s.Runs() == nil {
+		t.Fatalf("Sources() and Runs() must return empty, non-nil slices: %v %v", s.Sources(), s.Runs())
+	}
+}

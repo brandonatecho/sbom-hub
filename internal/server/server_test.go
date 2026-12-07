@@ -225,3 +225,14 @@ func TestSetTagsEndpointValidation(t *testing.T) {
 		t.Errorf("cross-origin PUT must be refused, got %d", w.Code)
 	}
 }
+
+// A fresh install has no sources or runs. The UI calls .map/.find on these, so they must be [] not null.
+func TestEmptyCollectionsEncodeAsArrays(t *testing.T) {
+	h := newTestServer(t)
+	for _, path := range []string{"/api/sources", "/api/runs", "/api/generators", "/api/docs"} {
+		w := do(h, "GET", path, "", nil)
+		if w.Code != 200 || strings.TrimSpace(w.Body.String()) == "null" || !strings.HasPrefix(strings.TrimSpace(w.Body.String()), "[") {
+			t.Errorf("%s: want a JSON array, got %d %q", path, w.Code, w.Body.String())
+		}
+	}
+}

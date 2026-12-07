@@ -12,7 +12,7 @@ build:          ## build the binary (run `make web` first for the UI)
 
 test:
 	go test -race -count=1 ./...
-	cd web && pnpm lint
+	cd web && pnpm lint && pnpm test
 
 lint:
 	golangci-lint run

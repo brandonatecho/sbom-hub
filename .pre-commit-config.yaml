@@ -33,7 +33,7 @@ repos:
         files: \.go$
       - id: web-lint
         name: web lint
-        entry: bash -c 'cd web && pnpm lint'
+        entry: bash -c 'cd web && pnpm lint && pnpm test'
         language: system
         pass_filenames: false
         files: ^web/src/

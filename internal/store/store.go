@@ -134,7 +134,9 @@ func (s *Store) AddSource(src Source) (Source, error) {
 func (s *Store) Sources() []Source {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := append([]Source(nil), s.d.Sources...)
+	// never nil: an empty list must encode as [] (not null) or clients that call .map/.find on it crash
+	out := make([]Source, len(s.d.Sources))
+	copy(out, s.d.Sources)
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
 }

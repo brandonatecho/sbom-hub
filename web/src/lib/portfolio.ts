@@ -25,7 +25,8 @@ const sum = (ps: Project[]): Metrics =>
 
 /** Orders projects so each portfolio is followed by its applications, with rolled-up totals on
  *  the portfolio row. Projects whose parent is not in the list are shown as top-level. */
-export function groupProjects(projects: Project[], collapsed: Set<string> = new Set()): Row[] {
+export function groupProjects(projects: Project[] | null | undefined, collapsed: Set<string> = new Set()): Row[] {
+  projects = projects ?? []
   const byUuid = new Set(projects.map((p) => p.uuid))
   const children = new Map<string, Project[]>()
   for (const p of projects) {

@@ -22,6 +22,7 @@ jobs:
         with: { version: v2.15.0 }
       - run: go test -race -count=1 ./...
       - run: cd web && pnpm lint
+      - run: cd web && pnpm test
   maven-e2e:
     runs-on: ubuntu-latest
     steps:
