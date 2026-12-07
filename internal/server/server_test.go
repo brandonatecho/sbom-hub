@@ -146,3 +146,59 @@ func TestDocsEndpoints(t *testing.T) {
 		}
 	}
 }
+
+func TestIndexFillsAbsolutePreviewURLs(t *testing.T) {
+	st, _ := store.Open(filepath.Join(t.TempDir(), "s.json"))
+	s := New(hub.New(hub.Config{DataDir: t.TempDir()}, st))
+	s.UI = fstest.MapFS{
+		"index.html":   {Data: []byte(`<meta property="og:image" content="__ORIGIN__/og-image.png"><meta property="og:url" content="__ORIGIN__/">`)},
+		"og-image.png": {Data: []byte("png")},
+	}
+	h := s.Handler()
+	get := func(path, host string, hdr map[string]string) string {
+		r := httptest.NewRequestWithContext(context.Background(), "GET", path, nil)
+		r.Host = host
+		for k, v := range hdr {
+			r.Header.Set(k, v)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatalf("%s: %d", path, w.Code)
+		}
+		return w.Body.String()
+	}
+	if b := get("/", "hub.example.com:8088", nil); !strings.Contains(b, `content="http://hub.example.com:8088/og-image.png"`) {
+		t.Fatalf("host not used: %s", b)
+	}
+	if b := get("/inventory/deep/link", "hub.example.com", map[string]string{"X-Forwarded-Proto": "https"}); !strings.Contains(b, `content="https://hub.example.com/og-image.png"`) {
+		t.Fatalf("SPA fallback and X-Forwarded-Proto: %s", b)
+	}
+	if b := get("/index.html", "[::1]:8088", nil); !strings.Contains(b, "http://[::1]:8088/") {
+		t.Fatalf("ipv6: %s", b)
+	}
+	// a hostile Host header must never reach the page
+	for _, evil := range []string{`x"><script>alert(1)</script>`, "a b", "evil.com/../x", ""} {
+		b := get("/", evil, nil)
+		if strings.Contains(b, "<script>") || strings.Contains(b, evil) && evil != "" {
+			t.Fatalf("host header injected into page: %q -> %s", evil, b)
+		}
+		if !strings.Contains(b, "http://localhost/og-image.png") {
+			t.Fatalf("invalid host should fall back to localhost: %q -> %s", evil, b)
+		}
+	}
+	// static assets are served untouched
+	if b := get("/og-image.png", "h", nil); b != "png" {
+		t.Fatalf("asset: %q", b)
+	}
+}
+
+func TestManifestContentType(t *testing.T) {
+	st, _ := store.Open(filepath.Join(t.TempDir(), "s.json"))
+	s := New(hub.New(hub.Config{DataDir: t.TempDir()}, st))
+	s.UI = fstest.MapFS{"index.html": {Data: []byte("x")}, "site.webmanifest": {Data: []byte("{}")}}
+	w := do(s.Handler(), "GET", "/site.webmanifest", "", nil)
+	if got := w.Header().Get("Content-Type"); !strings.HasPrefix(got, "application/manifest+json") {
+		t.Fatalf("content type %q", got)
+	}
+}

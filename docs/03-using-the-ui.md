@@ -11,7 +11,8 @@ which generators SBOM Hub found. Use `--addr` to change the address and `--data 
 With Docker, scan local source by mounting it read-only in `compose.yaml` (see the commented `volumes:` line) and use
 the container path, for example `/src/payments-web`.
 
-Hover over a tab to see what it does.
+Hover over a tab to see what it does. The sun / monitor / moon switch in the top right chooses the light theme, the dark
+theme, or **System** (follow your operating system, and change with it). The choice is remembered in this browser.
 
 ## 1. Add a source
 

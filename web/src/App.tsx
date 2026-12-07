@@ -1,7 +1,7 @@
-import { useState } from "react"
+import { lazy, Suspense, useState } from "react"
 import { toast } from "sonner"
 import { AddSourceDialog } from "@/components/add-source-dialog"
-import { Docs } from "@/components/docs"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { ProjectDetail } from "@/components/project-detail"
 import { LocationCell, TypeCell, VulnCell } from "@/components/source-cells"
 import { StatusBar } from "@/components/status-bar"
@@ -18,6 +18,9 @@ import { groupProjects } from "@/lib/portfolio"
 import { usePoll } from "@/lib/use-poll"
 import logoDark from "@/assets/echo-logo-dark.svg"
 import logoLight from "@/assets/echo-logo-light.svg"
+
+// The Markdown renderer is only needed for the Docs tab, so it loads on demand.
+const Docs = lazy(() => import("@/components/docs").then((m) => ({ default: m.Docs })))
 
 const when = (s?: string) => (s && !s.startsWith("0001") ? new Date(s).toLocaleString() : "—")
 function TabHint({ value, label, hint }: { value: string; label: string; hint: string }) {
@@ -109,6 +112,7 @@ export default function App() {
             <p className="text-sm text-muted-foreground">One SBOM inventory for everything, including what Echo doesn’t serve.</p>
           </div>
         </div>
+        <ThemeToggle />
       </header>
       <StatusBar status={status.data} generators={gens.data} onOpenDoc={openDoc} />
 
@@ -210,7 +214,9 @@ export default function App() {
         </TabsContent>
 
         <TabsContent value="docs">
-          <Docs slug={doc.slug} anchor={doc.anchor} onNavigate={openDoc} />
+          <Suspense fallback={<p className="text-sm text-muted-foreground">Loading guides…</p>}>
+            <Docs slug={doc.slug} anchor={doc.anchor} onNavigate={openDoc} />
+          </Suspense>
         </TabsContent>
 
         <TabsContent value="inventory">

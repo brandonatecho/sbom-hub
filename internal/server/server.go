@@ -2,13 +2,16 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"mime"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -28,11 +31,19 @@ type Server struct {
 	Hub *hub.Hub
 	// Docs is the filesystem the Docs tab reads (README.md and docs/*.md); the binary's embedded guides by default.
 	Docs fs.FS
-	mux  *http.ServeMux
+	// UI is the built web UI (index.html and assets); the embedded build by default.
+	UI  fs.FS
+	mux *http.ServeMux
+}
+
+func init() {
+	// Not in every platform's MIME table; browsers want this type for the install manifest.
+	_ = mime.AddExtensionType(".webmanifest", "application/manifest+json")
 }
 
 func New(h *hub.Hub) *Server {
-	s := &Server{Hub: h, Docs: sbomhub.Docs, mux: http.NewServeMux()}
+	ui, _ := fs.Sub(distFS, "dist")
+	s := &Server{Hub: h, Docs: sbomhub.Docs, UI: ui, mux: http.NewServeMux()}
 	s.routes()
 	return s
 }
@@ -62,22 +73,56 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/projects", s.projects)
 	s.mux.HandleFunc("GET /api/projects/{id}/components", s.components)
 
-	sub, _ := fs.Sub(distFS, "dist")
-	files := http.FileServerFS(sub)
 	s.mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		if _, err := fs.Stat(sub, "index.html"); err != nil {
+		if _, err := fs.Stat(s.UI, "index.html"); err != nil {
 			http.Error(w, "web UI not built into this binary; run `make web` and rebuild (the API at /api is available)", http.StatusServiceUnavailable)
 			return
 		}
-		// SPA fallback: unknown non-asset paths serve index.html.
+		// The page itself, and the SPA fallback for unknown non-asset paths, is index.html with
+		// its link-preview URLs made absolute; everything else is a static file.
 		p := strings.TrimPrefix(r.URL.Path, "/")
-		if p != "" {
-			if _, err := fs.Stat(sub, p); err != nil {
-				r.URL.Path = "/"
-			}
+		if p == "" || p == "index.html" {
+			s.serveIndex(w, r)
+			return
 		}
-		files.ServeHTTP(w, r)
+		if _, err := fs.Stat(s.UI, p); err != nil {
+			s.serveIndex(w, r)
+			return
+		}
+		http.FileServerFS(s.UI).ServeHTTP(w, r)
 	})
+}
+
+// hostRe accepts a host name, IPv4 address or bracketed IPv6 address with an optional port.
+var hostRe = regexp.MustCompile(`^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?$`)
+
+// origin is the scheme and host the page was reached on, for absolute link-preview URLs.
+// Behind a TLS-terminating proxy it honors X-Forwarded-Proto. A Host header that is not a plain
+// host[:port] is replaced, so it can never inject markup into the page.
+func origin(r *http.Request) string {
+	scheme := "http"
+	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		scheme = "https"
+	}
+	host := r.Host
+	if !hostRe.MatchString(host) {
+		host = "localhost"
+	}
+	return scheme + "://" + host
+}
+
+// serveIndex serves index.html, filling in the __ORIGIN__ placeholder used by the Open Graph and
+// Twitter card tags (crawlers need absolute URLs).
+func (s *Server) serveIndex(w http.ResponseWriter, r *http.Request) {
+	b, err := fs.ReadFile(s.UI, "index.html")
+	if err != nil {
+		http.Error(w, "web UI not available", http.StatusServiceUnavailable)
+		return
+	}
+	b = bytes.ReplaceAll(b, []byte("__ORIGIN__"), []byte(origin(r)))
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	_, _ = w.Write(b) //nolint:gosec // our own index.html; the only substitution is a validated host
 }
 
 // guard blocks cross-site requests against the API. The server is meant for
