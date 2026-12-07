@@ -126,6 +126,23 @@ func TestComponentsEndpointValidatesID(t *testing.T) {
 	}
 }
 
+func TestEchoRequestsEndpointValidates(t *testing.T) {
+	h := newTestServer(t)
+	if w := do(h, "POST", "/api/projects/not-a-uuid/echo-requests", `{"submit":false}`, js); w.Code != 409 && w.Code != 400 {
+		t.Fatalf("bad id: %d %s", w.Code, w.Body)
+	}
+	const id = "07138953-f685-42ed-be77-42ffdbac9a59"
+	if w := do(h, "POST", "/api/projects/"+id+"/echo-requests", `{"submit":true,"extra":1}`, js); w.Code != 400 {
+		t.Fatalf("unknown fields are refused: %d %s", w.Code, w.Body)
+	}
+	if w := do(h, "POST", "/api/projects/"+id+"/echo-requests", `{"submit":true}`, nil); w.Code != 403 && w.Code != 415 && w.Code != 400 {
+		t.Fatalf("a POST without a JSON content type must hit the CSRF guard, got %d", w.Code)
+	}
+	if w := do(h, "POST", "/api/projects/"+id+"/echo-requests", `{"submit":false}`, js); w.Code != 409 {
+		t.Fatalf("without Dependency-Track configured it must say so, got %d %s", w.Code, w.Body)
+	}
+}
+
 func TestDocsEndpoints(t *testing.T) {
 	st, _ := store.Open(filepath.Join(t.TempDir(), "s.json"))
 	s := New(hub.New(hub.Config{DataDir: t.TempDir()}, st))

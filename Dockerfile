@@ -10,7 +10,7 @@ RUN pnpm build
 
 FROM golang:1.27 AS build
 WORKDIR /src
-COPY go.mod ./
+COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=web /src/internal/server/dist ./internal/server/dist

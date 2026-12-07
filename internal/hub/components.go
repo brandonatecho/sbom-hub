@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/brandonatecho/echo-requests/cover"
 	"github.com/brandonatecho/sbom-hub/internal/dtrack"
-	"github.com/brandonatecho/sbom-hub/internal/echocover"
 )
 
 // ValidUUID reports whether s looks like a Dependency-Track project id.
@@ -66,7 +66,7 @@ func rank(s string) int {
 }
 
 func ecosystem(purl string) string {
-	if r, ok := echocover.ParsePurl(purl); ok {
+	if r, ok := cover.ParsePurl(purl); ok {
 		return r.Source
 	}
 	if t, ok := strings.CutPrefix(purl, "pkg:"); ok {
@@ -115,7 +115,7 @@ func (h *Hub) ProjectComponents(ctx context.Context, projectUUID string, withEch
 		}
 	}
 
-	var echo map[string]echocover.Item
+	var echo map[string]cover.Item
 	if withEcho {
 		if c := h.echoCatalog(); c == nil {
 			res.Warnings = append(res.Warnings, "Echo coverage not shown: Echo access key is not configured.")
@@ -124,12 +124,12 @@ func (h *Hub) ProjectComponents(ctx context.Context, projectUUID string, withEch
 			for i, c := range comps {
 				purls[i] = c.Purl
 			}
-			rep, err := echocover.AnalyzePurls(ctx, purls, c.Package, 8)
+			rep, err := cover.AnalyzePurls(ctx, purls, c.Package, 8)
 			if err != nil {
 				res.Warnings = append(res.Warnings, "Echo coverage not shown: "+err.Error())
 			} else {
 				res.EchoChecked = true
-				echo = map[string]echocover.Item{}
+				echo = map[string]cover.Item{}
 				for _, it := range rep.Items {
 					echo[it.Source+"\x00"+it.Name+"\x00"+it.Version] = it
 				}
@@ -150,7 +150,7 @@ func (h *Hub) ProjectComponents(ctx context.Context, projectUUID string, withEch
 			return cv.Vulns[i].Score > cv.Vulns[j].Score
 		})
 		if res.EchoChecked {
-			if r, ok := echocover.ParsePurl(c.Purl); ok {
+			if r, ok := cover.ParsePurl(c.Purl); ok {
 				it := echo[r.Source+"\x00"+r.Name+"\x00"+r.Version]
 				ev := &EchoView{Status: "not-covered", EchoBuilt: it.EchoBuilt, LatestPatched: it.LatestPatched}
 				switch {

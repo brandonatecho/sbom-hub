@@ -82,6 +82,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("PUT /api/tags", s.setTags)
 	s.mux.HandleFunc("GET /api/projects", s.projects)
 	s.mux.HandleFunc("GET /api/projects/{id}/components", s.components)
+	s.mux.HandleFunc("POST /api/projects/{id}/echo-requests", s.echoRequests)
 
 	s.mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		if _, err := fs.Stat(s.UI, "index.html"); err != nil {
@@ -333,6 +334,37 @@ func (s *Server) components(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 	case strings.Contains(err.Error(), "not configured"):
 		writeErr(w, 409, err.Error())
+	default:
+		writeErr(w, 502, err.Error())
+	}
+}
+
+// echoRequests checks a project's libraries against Echo and, only when the body says
+// {"submit": true}, files requests for the ones Echo does not have.
+func (s *Server) echoRequests(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Submit bool `json:"submit"`
+	}
+	if r.ContentLength != 0 {
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&in); err != nil {
+			writeErr(w, 400, "invalid JSON: "+err.Error())
+			return
+		}
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
+	defer cancel()
+	out, err := s.Hub.RequestUncoveredProject(ctx, r.PathValue("id"), in.Submit)
+	switch {
+	case err == nil:
+		writeJSON(w, 200, out)
+	case strings.Contains(err.Error(), "invalid project id"):
+		writeErr(w, 400, err.Error())
+	case strings.Contains(err.Error(), "not configured"):
+		writeErr(w, 409, err.Error())
+	case out != nil: // some requests were filed before the failure
+		writeJSON(w, 502, map[string]any{"error": err.Error(), "outcome": out})
 	default:
 		writeErr(w, 502, err.Error())
 	}

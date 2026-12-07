@@ -18,9 +18,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/brandonatecho/echo-requests/check"
+	"github.com/brandonatecho/echo-requests/cover"
 	sbomhub "github.com/brandonatecho/sbom-hub"
 	"github.com/brandonatecho/sbom-hub/internal/dtrack"
-	"github.com/brandonatecho/sbom-hub/internal/echocover"
 	"github.com/brandonatecho/sbom-hub/internal/generate"
 	"github.com/brandonatecho/sbom-hub/internal/guides"
 	"github.com/brandonatecho/sbom-hub/internal/hub"
@@ -38,6 +39,7 @@ Usage:
   sbom-hub generate [--type auto|maven|dotnet|syft] [--prefer-echo] [-o FILE] DIR|FILE   write a CycloneDX BOM
   sbom-hub generate --image REF [-o FILE]                  scan a container image with Syft
   sbom-hub echo-coverage [--json] BOM.json                 which components Echo serves
+  sbom-hub echo-request [--submit] [--json] [--no-registry-check] BOM.json   ask Echo for the libraries it does not have (a dry run unless --submit)
   sbom-hub echo-config maven|nuget                         print config that points a build at Echo
   sbom-hub convert  SPDX.json [-o FILE]                    SPDX -> CycloneDX
   sbom-hub upload   --name N --version V [--parent P] [--tag T]... BOM.json
@@ -58,7 +60,7 @@ func main() {
 	}
 	var err error
 	switch os.Args[1] {
-	case "generate", "convert", "upload", "echo-coverage", "echo-config":
+	case "generate", "convert", "upload", "echo-coverage", "echo-request", "echo-config":
 		// values saved in the web UI apply to the command line too (the environment still wins)
 		applySettings(defaultDataDir())
 	}
@@ -71,6 +73,8 @@ func main() {
 		err = cmdConvert(os.Args[2:])
 	case "echo-coverage":
 		err = cmdEchoCoverage(os.Args[2:])
+	case "echo-request":
+		err = cmdEchoRequest(os.Args[2:])
 	case "echo-config":
 		err = cmdEchoConfig(os.Args[2:])
 	case "docs":
@@ -351,7 +355,7 @@ func cmdEchoCoverage(args []string) error {
 }
 
 // printCoverage is best-effort terminal output; write errors are not actionable.
-func printCoverage(w io.Writer, r *echocover.Report, verbose bool) {
+func printCoverage(w io.Writer, r *cover.Report, verbose bool) {
 	p := func(format string, a ...any) { _, _ = fmt.Fprintf(w, format, a...) }
 	p("Echo coverage: %s. %d of %d distinct library packages are vetted or built by Echo", r.Status(), r.Covered, r.Eligible)
 	if r.Unknown > 0 {
@@ -374,6 +378,81 @@ func printCoverage(w io.Writer, r *echocover.Report, verbose bool) {
 			}
 			p("  + %s:%s@%s%s\n", it.Source, it.Name, it.Version, extra)
 		}
+	}
+}
+
+func cmdEchoRequest(args []string) error {
+	fs := flag.NewFlagSet("echo-request", flag.ExitOnError)
+	submit := fs.Bool("submit", false, "file the requests with Echo (without it, only show what would be requested)")
+	asJSON := fs.Bool("json", false, "print the outcome as JSON")
+	noRegistry := fs.Bool("no-registry-check", false, "do not confirm on the public registries that missing versions exist (nothing about them is sent there; private packages are then not told apart)")
+	pos, err := parseArgs(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) != 1 {
+		return errors.New("echo-request needs one CycloneDX BOM file")
+	}
+	bom, err := os.ReadFile(pos[0]) //nolint:gosec // the path is the CLI argument
+	if err != nil {
+		return err
+	}
+	purls, err := cover.BOMPurls(bom)
+	if err != nil {
+		return err
+	}
+	cfg := cfgFromEnv(os.TempDir())
+	cfg.NoRegistryCheck = *noRegistry
+	out, err := hub.New(cfg, nil).RequestUncovered(context.Background(), purls, *submit)
+	if out != nil {
+		if *asJSON {
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			if jerr := enc.Encode(out); jerr != nil && err == nil {
+				err = jerr
+			}
+		} else {
+			printRequestOutcome(os.Stdout, out)
+		}
+	}
+	return err
+}
+
+// printRequestOutcome is best-effort terminal output; write errors are not actionable.
+func printRequestOutcome(w io.Writer, o *hub.RequestOutcome) {
+	p := func(format string, a ...any) { _, _ = fmt.Fprintf(w, format, a...) }
+	c := o.Report.Counts
+	p("%d library versions checked against Echo: %d have it (%d patched), %d under review, %d blocked, %d missing, %d not on a public registry, %d could not be checked.\n",
+		len(o.Report.Entries), c[check.Available]+c[check.Patched], c[check.Patched], c[check.UnderReview], c[check.Restricted], c[check.Missing], c[check.NotPublic], c[check.Unknown])
+	for _, e := range o.Report.Entries {
+		if e.Status == check.NotPublic {
+			p("  not requested (not on the public registry): %s/%s %s\n", e.Source, e.Name, e.Checked)
+		}
+	}
+	f := o.Filing
+	for _, a := range f.AlreadyDetail {
+		line := fmt.Sprintf("  already requested, left out: %s (request %d", a.Value, a.RequestID)
+		if a.Status != "" {
+			line += ", " + a.Status
+		}
+		if a.FailureReason != "" {
+			line += ": " + a.FailureReason
+		}
+		p("%s)\n", line)
+	}
+	if o.FilingAs != "" {
+		p("Requests are filed for: %s\n", o.FilingAs)
+	}
+	switch {
+	case f.Submitted && len(f.Filed) > 0:
+		p("Requested from Echo (%d): %s\n", len(f.Filed), strings.Join(f.Filed, ", "))
+	case !f.Submitted && len(f.ToFile) > 0:
+		p("Would request from Echo (%d): %s\nNothing was filed. Add --submit to file these.\n", len(f.ToFile), strings.Join(f.ToFile, ", "))
+	default:
+		p("Nothing to request.\n")
+	}
+	for _, r := range f.Refused {
+		p("  ! refused by Echo: %s: %s\n", r.Value, r.Reason)
 	}
 }
 

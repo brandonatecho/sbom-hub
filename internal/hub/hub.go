@@ -14,9 +14,13 @@ import (
 	"sync"
 	"time"
 
+	"github.com/brandonatecho/echo-requests/check"
+	"github.com/brandonatecho/echo-requests/cover"
+	"github.com/brandonatecho/echo-requests/echoreq"
+	"github.com/brandonatecho/echo-requests/manifest"
+	"github.com/brandonatecho/echo-requests/resolve"
 	"github.com/brandonatecho/sbom-hub/internal/dtrack"
 	"github.com/brandonatecho/sbom-hub/internal/echoapi"
-	"github.com/brandonatecho/sbom-hub/internal/echocover"
 	"github.com/brandonatecho/sbom-hub/internal/generate"
 	"github.com/brandonatecho/sbom-hub/internal/runner"
 	"github.com/brandonatecho/sbom-hub/internal/store"
@@ -35,6 +39,9 @@ type Config struct {
 	// from the SBOMHUB_ECHO_LIBRARIES_KEY environment variable by the generated Maven/NuGet config.
 	EchoLibrariesKeyName string
 	EchoAPI              string // default https://api.echohq.com
+	// NoRegistryCheck skips confirming on the public registries that a version Echo is missing is
+	// published, so nothing about missing packages (including private ones) is sent there.
+	NoRegistryCheck bool
 }
 
 // Hub ties generators, the store and Dependency-Track together.
@@ -194,16 +201,16 @@ func (h *Hub) echoCatalog() *echoapi.Client {
 }
 
 // Coverage checks a BOM's components against the Echo catalog.
-func (h *Hub) Coverage(ctx context.Context, bom []byte) (*echocover.Report, error) {
+func (h *Hub) Coverage(ctx context.Context, bom []byte) (*cover.Report, error) {
 	c := h.echoCatalog()
 	if c == nil {
 		return nil, fmt.Errorf("echo access key not configured (set SBOMHUB_ECHO_KEY_NAME and SBOMHUB_ECHO_KEY)")
 	}
-	return echocover.Analyze(ctx, bom, c.Package, 8)
+	return cover.Analyze(ctx, bom, c.Package, 8)
 }
 
 // Summarize condenses a coverage report for storage and display.
-func Summarize(r *echocover.Report) *store.EchoSummary {
+func Summarize(r *cover.Report) *store.EchoSummary {
 	s := &store.EchoSummary{Status: r.Status(), Eligible: r.Eligible, Covered: r.Covered, Unknown: r.Unknown}
 	for _, it := range r.Items {
 		if it.Covered || it.Error != "" || len(s.Uncovered) >= 25 {
@@ -314,4 +321,66 @@ func SanitizeURL(raw string) string {
 	}
 	u.User = nil
 	return u.String()
+}
+
+// RequestOutcome is what checking a project's packages against Echo found, and what asking Echo
+// for the missing ones did (or, without submit, would do).
+type RequestOutcome struct {
+	Report *check.Report `json:"report"`
+	Filing *check.Filing `json:"filing"`
+	// FilingAs says who a request is filed for (the access key's owner); empty when there is nothing to file.
+	FilingAs string `json:"filingAs,omitempty"`
+}
+
+// RequestUncovered checks each library in purls, at the version the SBOM records, against Echo's
+// catalog, and asks Echo to add the versions it does not have, leaving out anything already
+// requested. Versions Echo is reviewing or blocks, and lookups that failed, are never requested.
+// Without submit it only reports what it would file.
+func (h *Hub) RequestUncovered(ctx context.Context, purls []string, submit bool) (*RequestOutcome, error) {
+	c := h.echoCatalog()
+	if c == nil {
+		return nil, fmt.Errorf("echo access key not configured (set SBOMHUB_ECHO_KEY_NAME and SBOMHUB_ECHO_KEY)")
+	}
+	res := &manifest.Result{File: "SBOM", Format: "CycloneDX SBOM"}
+	seen := map[cover.Ref]bool{}
+	for _, p := range purls {
+		if r, ok := cover.ParsePurl(p); ok && !seen[r] {
+			seen[r] = true
+			res.Deps = append(res.Deps, manifest.Dep{Source: r.Source, Name: r.Name, Version: r.Version, File: "SBOM"})
+		}
+	}
+	noLatest := func(context.Context, string, string) (string, error) {
+		return "", fmt.Errorf("the SBOM records no version for it")
+	}
+	chk := &check.Checker{Echo: c.Client, Latest: noLatest}
+	if !h.Config().NoRegistryCheck {
+		chk.Upstream = resolve.New().Exists // Echo only builds public packages: confirm the version is published
+	}
+	rep := chk.Check(ctx, []*manifest.Result{res})
+	filing, err := check.Request(ctx, c.Client, rep, submit)
+	out := &RequestOutcome{Report: rep, Filing: filing}
+	if filing != nil && (len(filing.ToFile) > 0 || len(filing.Filed) > 0) {
+		out.FilingAs = echoreq.FilingAs(ctx, c.Client)
+	}
+	return out, err
+}
+
+// RequestUncoveredProject is RequestUncovered for the components of a Dependency-Track project.
+func (h *Hub) RequestUncoveredProject(ctx context.Context, projectUUID string, submit bool) (*RequestOutcome, error) {
+	if !uuidRe.MatchString(projectUUID) {
+		return nil, fmt.Errorf("invalid project id")
+	}
+	dt, err := h.DT()
+	if err != nil {
+		return nil, err
+	}
+	comps, err := dt.Components(ctx, projectUUID)
+	if err != nil {
+		return nil, err
+	}
+	purls := make([]string, len(comps))
+	for i, c := range comps {
+		purls[i] = c.Purl
+	}
+	return h.RequestUncovered(ctx, purls, submit)
 }

@@ -37,3 +37,30 @@ sbom-hub echo-config maven                                   # settings.xml to a
 
 For npm, PyPI, Go and Gradle, adopt Echo with the setup guides linked from
 <https://docs.echohq.com/api/libraries-repository>; `echo-coverage` still reports their coverage.
+
+## Ask Echo for what it doesn't have
+
+`echo-coverage` tells you which packages Echo doesn't cover. `echo-request` turns that into an Echo artifact
+request. It uses the platform key (`SBOMHUB_ECHO_KEY_NAME` / `SBOMHUB_ECHO_KEY`), whose role needs
+`repositories.read`, `image_requests.read` and `image_requests.write`.
+
+```sh
+sbom-hub echo-request bom.json             # dry run: what Echo has, and what would be requested
+sbom-hub echo-request --submit bom.json    # file the requests
+```
+
+Each npm, PyPI, Maven, Go and NuGet component is checked at the version the SBOM records. Echo gets a request only
+for versions it does not have **and that the ecosystem's public registry publishes**: Echo only builds public packages, so
+a private or internal package, or a version that was never published, is reported as "not on the public registry" and not
+requested. Maven versions published with a `.RELEASE` suffix (Spring before 5.3) are requested under that spelling, and Go
+versions with their `v` prefix. Versions Echo is still reviewing or blocks, lookups that failed, and anything already
+requested are left out; values already requested are listed with where they stand, including Echo's reason if it is not
+adding them, and the output says who a request is filed for.
+
+The registry confirmation sends the names and versions of packages Echo is missing, private ones included, to npm, PyPI,
+Maven Central, NuGet and the Go proxy. Add `--no-registry-check` to skip it; private packages are then not told apart from
+public ones. Nothing is filed without `--submit`. The same check is available as
+`POST /api/projects/{id}/echo-requests` (body `{"submit": true}` to file; omit it, or send `false`, for a dry run).
+
+The check and the request logic live in the standalone `github.com/brandonatecho/echo-requests` module (the
+`echo-requests` tool), which also reads `requirements.txt`, `package.json`, `go.mod`, `pom.xml` and other manifests directly.
