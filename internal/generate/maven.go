@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/buildecho/sbom-hub/internal/runner"
+	"github.com/brandonatecho/sbom-hub/internal/runner"
 )
 
 // CycloneDXMavenPlugin is the pinned plugin coordinate used for BOM generation.

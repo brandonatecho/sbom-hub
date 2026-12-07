@@ -35,7 +35,7 @@ environment variables for the command line instead.
 - State-changing API calls must be same-origin JSON (CSRF guard).
 - Git URLs must be `https://`, `ssh://` or `git@host:path`, without embedded credentials.
 - Release checksums are signed with Sigstore keyless signing and releases carry build provenance
-  (`gh attestation verify <archive> --repo buildecho/sbom-hub`); see [Install](01-install.md).
+  (`gh attestation verify <archive> --repo brandonatecho/sbom-hub`); see [Install](01-install.md).
 
 ## Link previews and installing as an app
 

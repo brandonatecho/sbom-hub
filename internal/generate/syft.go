@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 
-	"github.com/buildecho/sbom-hub/internal/runner"
+	"github.com/brandonatecho/sbom-hub/internal/runner"
 )
 
 // imageRefRe accepts registry image references such as "ghcr.io/org/app:1.2" or

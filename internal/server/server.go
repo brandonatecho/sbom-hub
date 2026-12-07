@@ -15,13 +15,13 @@ import (
 	"strings"
 	"time"
 
-	sbomhub "github.com/buildecho/sbom-hub"
-	"github.com/buildecho/sbom-hub/internal/generate"
-	"github.com/buildecho/sbom-hub/internal/guides"
-	"github.com/buildecho/sbom-hub/internal/hub"
-	"github.com/buildecho/sbom-hub/internal/settings"
-	"github.com/buildecho/sbom-hub/internal/store"
-	"github.com/buildecho/sbom-hub/internal/version"
+	sbomhub "github.com/brandonatecho/sbom-hub"
+	"github.com/brandonatecho/sbom-hub/internal/generate"
+	"github.com/brandonatecho/sbom-hub/internal/guides"
+	"github.com/brandonatecho/sbom-hub/internal/hub"
+	"github.com/brandonatecho/sbom-hub/internal/settings"
+	"github.com/brandonatecho/sbom-hub/internal/store"
+	"github.com/brandonatecho/sbom-hub/internal/version"
 )
 
 //go:embed all:dist

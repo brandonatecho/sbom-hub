@@ -15,9 +15,9 @@ builds:
     flags: [-trimpath]
     ldflags:
       - -s -w
-      - -X github.com/buildecho/sbom-hub/internal/version.Version={{.Version}}
-      - -X github.com/buildecho/sbom-hub/internal/version.Commit={{.Commit}}
-      - -X github.com/buildecho/sbom-hub/internal/version.Date={{.Date}}
+      - -X github.com/brandonatecho/sbom-hub/internal/version.Version={{.Version}}
+      - -X github.com/brandonatecho/sbom-hub/internal/version.Commit={{.Commit}}
+      - -X github.com/brandonatecho/sbom-hub/internal/version.Date={{.Date}}
 
 archives:
   - formats: [tar.gz]

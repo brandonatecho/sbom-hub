@@ -7,7 +7,7 @@ Dependency-Track server to hold the inventory. Pick the generators you need from
 ## 1. The program
 
 **Option A: release binary.** Download the archive for your OS and CPU from the
-[Releases page](https://github.com/buildecho/sbom-hub/releases) (linux, macOS and Windows; amd64 and arm64), verify it,
+[Releases page](https://github.com/brandonatecho/sbom-hub/releases) (linux, macOS and Windows; amd64 and arm64), verify it,
 and put `sbom-hub` (`sbom-hub.exe` on Windows) on your `PATH`.
 
 ```sh
@@ -22,7 +22,7 @@ Verify the download before running it (needs [cosign](https://docs.sigstore.dev/
 ```sh
 cosign verify-blob checksums.txt \
   --bundle checksums.txt.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/buildecho/sbom-hub/\.github/workflows/release\.yml@refs/tags/v.*' \
+  --certificate-identity-regexp 'https://github.com/brandonatecho/sbom-hub/\.github/workflows/release\.yml@refs/tags/v.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 sha256sum --ignore-missing -c checksums.txt        # macOS: shasum -a 256 --ignore-missing -c checksums.txt
 ```
@@ -47,7 +47,7 @@ Windows builds are tested on GitHub's Windows runners. Use PowerShell syntax for
 the .NET tool). There is no published image yet, so clone the repository and build it:
 
 ```sh
-git clone https://github.com/buildecho/sbom-hub && cd sbom-hub
+git clone https://github.com/brandonatecho/sbom-hub && cd sbom-hub
 cp .env.example .env
 docker compose up -d --build
 ```

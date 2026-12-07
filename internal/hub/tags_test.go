@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/buildecho/sbom-hub/internal/store"
+	"github.com/brandonatecho/sbom-hub/internal/store"
 )
 
 func TestNormalizeTags(t *testing.T) {

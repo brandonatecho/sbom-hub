@@ -1,6 +1,6 @@
 .PHONY: all web build test lint run dev clean tools
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-LDFLAGS := -s -w -X github.com/buildecho/sbom-hub/internal/version.Version=$(VERSION)
+LDFLAGS := -s -w -X github.com/brandonatecho/sbom-hub/internal/version.Version=$(VERSION)
 
 all: web build
 

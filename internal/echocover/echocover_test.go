@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/buildecho/sbom-hub/internal/echoapi"
+	"github.com/brandonatecho/sbom-hub/internal/echoapi"
 )
 
 func TestParsePurl(t *testing.T) {

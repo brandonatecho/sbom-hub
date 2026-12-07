@@ -4,7 +4,7 @@ export type DocTarget =
   | { kind: "guide"; slug: string; anchor?: string }
   | { kind: "external"; href: string }
 
-const REPO = "https://github.com/buildecho/sbom-hub/blob/main/"
+const REPO = "https://github.com/brandonatecho/sbom-hub/blob/main/"
 
 /** Classify a Markdown link. Guides link to each other as "03-using-the-ui.md#anchor" (and the
  *  README as "docs/03-using-the-ui.md"), which GitHub renders too; inside the app they open the

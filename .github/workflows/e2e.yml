@@ -39,7 +39,7 @@ jobs:
         run: |
           $v = $env:SBOMHUB_TEST_VERSION.TrimStart('v')
           cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json `
-            --certificate-identity-regexp 'https://github.com/buildecho/sbom-hub/\.github/workflows/release\.yml@refs/tags/v.*' `
+            --certificate-identity-regexp 'https://github.com/brandonatecho/sbom-hub/\.github/workflows/release\.yml@refs/tags/v.*' `
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
           if ($LASTEXITCODE -ne 0) { throw "cosign verification failed" }
           $zip = "sbom-hub_${v}_windows_amd64.zip"

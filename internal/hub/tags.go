@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/buildecho/sbom-hub/internal/store"
+	"github.com/brandonatecho/sbom-hub/internal/store"
 )
 
 // autoTagPrefix marks tags SBOM Hub sets itself (the Echo coverage tags); users cannot edit them

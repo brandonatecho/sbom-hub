@@ -18,17 +18,17 @@ import (
 	"syscall"
 	"time"
 
-	sbomhub "github.com/buildecho/sbom-hub"
-	"github.com/buildecho/sbom-hub/internal/dtrack"
-	"github.com/buildecho/sbom-hub/internal/echocover"
-	"github.com/buildecho/sbom-hub/internal/generate"
-	"github.com/buildecho/sbom-hub/internal/guides"
-	"github.com/buildecho/sbom-hub/internal/hub"
-	"github.com/buildecho/sbom-hub/internal/runner"
-	"github.com/buildecho/sbom-hub/internal/server"
-	"github.com/buildecho/sbom-hub/internal/settings"
-	"github.com/buildecho/sbom-hub/internal/store"
-	"github.com/buildecho/sbom-hub/internal/version"
+	sbomhub "github.com/brandonatecho/sbom-hub"
+	"github.com/brandonatecho/sbom-hub/internal/dtrack"
+	"github.com/brandonatecho/sbom-hub/internal/echocover"
+	"github.com/brandonatecho/sbom-hub/internal/generate"
+	"github.com/brandonatecho/sbom-hub/internal/guides"
+	"github.com/brandonatecho/sbom-hub/internal/hub"
+	"github.com/brandonatecho/sbom-hub/internal/runner"
+	"github.com/brandonatecho/sbom-hub/internal/server"
+	"github.com/brandonatecho/sbom-hub/internal/settings"
+	"github.com/brandonatecho/sbom-hub/internal/store"
+	"github.com/brandonatecho/sbom-hub/internal/version"
 )
 
 const usage = `sbom-hub — one SBOM inventory for everything, including what Echo doesn't serve.

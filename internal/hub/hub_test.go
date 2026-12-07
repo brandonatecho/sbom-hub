@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/buildecho/sbom-hub/internal/generate"
-	"github.com/buildecho/sbom-hub/internal/store"
+	"github.com/brandonatecho/sbom-hub/internal/generate"
+	"github.com/brandonatecho/sbom-hub/internal/store"
 )
 
 func TestValidateSource(t *testing.T) {
