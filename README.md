@@ -94,7 +94,8 @@ Do this once. SBOM Hub needs an API key with permission to create projects and u
 1. Open the Dependency-Track UI (<http://localhost:8081> with the compose stack), sign in as `admin` / `admin`,
    and change the password.
 2. Go to *Administration → Access Management → Teams → Automation*. Make sure the team has the permissions
-   `BOM_UPLOAD`, `PORTFOLIO_MANAGEMENT` and `PROJECT_CREATION_UPLOAD`, then create an API key and copy it.
+   `BOM_UPLOAD`, `PORTFOLIO_MANAGEMENT`, `PROJECT_CREATION_UPLOAD` and `VIEW_VULNERABILITY` (the last one lets the
+   per-component screen show vulnerabilities), then create an API key and copy it.
 3. Give SBOM Hub the server URL (the **API server**, port 8080 in the compose stack, not the UI) and the key:
 
 ```sh
@@ -131,8 +132,11 @@ and use the container path, for example `/src/payments-web`.
    - **Prefer Echo** (optional): see [Prefer Echo](#prefer-echo-optional).
 2. Press **Run** on the source. The **Runs** tab shows progress, the component count, Echo coverage (if
    enabled) and any warnings or errors.
-3. The **Inventory** tab lists the projects now in Dependency-Track. Open Dependency-Track itself for components,
-   licenses, vulnerabilities and policy.
+3. The **Inventory** tab lists the projects now in Dependency-Track with their vulnerability counts by severity.
+   **Click a project** (or *View components* on a run) for the per-component screen: every component with its
+   version, type, license, vulnerabilities (click a row for the advisories, CVSS score and links) and, if Echo keys
+   are configured, whether Echo vets or builds it and its newest patched build. Search, "Only vulnerable" and
+   "Only not covered by Echo" filters narrow the list; the worst components sort first.
 
 Running a source again uploads a fresh SBOM to the same project.
 
@@ -178,6 +182,25 @@ jobs:
 
 The same two commands work in any CI system: generate, then upload. For many repositories without touching
 their pipelines, use the `github` source type, which reads GitHub's own dependency-graph export for each repo.
+
+## Vulnerability data for .NET and Java
+
+Dependency-Track only reports what it has advisories for. Out of the box it matches NuGet and Maven packages
+poorly, so a project containing `log4j-core 2.14.1` can show "0 vulnerabilities". Enable the
+[OSV](https://osv.dev) data source, which covers both (and npm, PyPI and Go):
+
+```sh
+DT_ADMIN_PASSWORD=... scripts/dt-enable-osv.sh              # NuGet and Maven; set OSV_ECOSYSTEMS to change which
+```
+
+The script enables OSV in Dependency-Track, asks the bundled compose stack's scheduler to run the mirror now,
+and waits until the data is present (a couple of minutes). Or do it by hand: *Administration → Vulnerability
+Sources → OSV → enable*. Dependency-Track mirrors each source once a day (OSV at 03:00 UTC) and when the API server
+starts, so against another Dependency-Track install, restart its API server after enabling, or wait. Then re-run
+your sources (or use *Re-analyze* in Dependency-Track) so existing projects pick up the new data.
+
+SBOM Hub checks for two well-known advisories (Newtonsoft.Json and Log4Shell) and shows a banner when either is
+missing, so an empty result is never mistaken for a clean one.
 
 ## Source types
 
@@ -257,6 +280,7 @@ Secrets come from the environment only; the UI and API never return them.
 | Status bar says *Dependency-Track is not configured* | `SBOMHUB_DTRACK_URL` / `SBOMHUB_DTRACK_API_KEY` were not set in the environment of the `sbom-hub serve` process. Restart it with them set. |
 | *Cannot reach Dependency-Track* | The URL must be the API server (port 8080 in the compose stack), reachable from where SBOM Hub runs. Inside Docker use `http://dtrack-apiserver:8080`. |
 | Upload fails with HTTP 401 or 403 | The key is wrong, or its team lacks `BOM_UPLOAD`, `PORTFOLIO_MANAGEMENT` or `PROJECT_CREATION_UPLOAD`. |
+| The per-component screen says vulnerabilities are hidden | The key's team lacks `VIEW_VULNERABILITY`. Add it in Dependency-Track (Administration → Access Management → Teams). |
 | A generator shows *<tool> missing* | Install it (see [The generators](#2-the-generators)) and make sure it is on the `PATH` of the `sbom-hub` process. |
 | `dotnet-cyclonedx` fails with a "You must install .NET" message | The tool targets an older .NET runtime than the one installed. Set `DOTNET_ROLL_FORWARD=Major`, and if .NET was installed with a package manager also `DOTNET_ROOT` to the folder that contains `dotnet`. |
 | .NET restore fails with `'x' is not a valid version string` (or `RestoreTask returned false`) | An environment variable named `VERSION` (or `Version`) is set in your CI job. MSBuild turns environment variables into build properties, so it overrides the project version. Rename the variable. |
@@ -276,12 +300,10 @@ Secrets come from the environment only; the UI and API never return them.
 
 ## Known limits
 
-- Dependency-Track matches vulnerabilities from its own data sources. Its built-in analyzer relies on
-  NVD CPE matching, which found no vulnerabilities for NuGet packages known to be vulnerable in testing.
-  The OSV data source covers NuGet, npm, Maven, PyPI and Go; enable it under *Administration →
-  Vulnerability Sources → OSV* in Dependency-Track. In testing, its mirror had not started two minutes after
-  enabling it through the API, so confirm findings appear before relying on it. Another finding source such as
-  Dependabot is a reasonable alternative.
+- **.NET and Java vulnerabilities need the OSV data source.** Dependency-Track's default data (NVD) found nothing
+  for NuGet and Maven packages known to be vulnerable in testing, so those projects showed "0 vulnerabilities".
+  See [Vulnerability data for .NET and Java](#vulnerability-data-for-net-and-java). SBOM Hub warns in the UI when
+  it is missing.
 - GitHub Enterprise Server's SBOM export does not include license data.
 - Packages without a purl in a GitHub export are skipped.
 - Not yet supported: Dependency-Track SSO setup, scheduled runs, Echo image lookup by `repo:tag`

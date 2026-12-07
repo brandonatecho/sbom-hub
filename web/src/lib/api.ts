@@ -47,6 +47,7 @@ export type Status = {
   echoConfigured: boolean
   echoRoutingConfigured: boolean
   githubTokenConfigured: boolean
+  vulnData?: { checked: boolean; nuget: boolean; maven: boolean }
 }
 
 export type Project = {
@@ -54,7 +55,14 @@ export type Project = {
   name: string
   version: string
   tags?: { name: string }[]
-  metrics?: { components: number; vulnerabilities: number; critical: number; high: number } | null
+  metrics?: {
+    components: number
+    vulnerabilities: number
+    critical: number
+    high: number
+    medium: number
+    low: number
+  } | null
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
@@ -68,6 +76,25 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
+export type VulnItem = { id: string; source: string; severity: string; score?: number; cve?: string }
+export type EchoView = { status: "covered" | "not-covered" | "unknown"; echoBuilt?: boolean; latestPatched?: string }
+export type ComponentView = {
+  name: string
+  group?: string
+  version: string
+  purl?: string
+  ecosystem: string
+  license?: string
+  vulns: VulnItem[]
+  echo?: EchoView
+}
+export type ComponentsResult = {
+  components: ComponentView[]
+  vulnAccess: boolean
+  echoChecked: boolean
+  warnings?: string[]
+}
+
 export const api = {
   status: () => req<Status>("/api/status"),
   generators: () => req<Generator[]>("/api/generators"),
@@ -77,4 +104,5 @@ export const api = {
   runSource: (id: string) => req<Run>(`/api/sources/${id}/run`, { method: "POST" }),
   runs: () => req<Run[]>("/api/runs"),
   projects: () => req<Project[]>("/api/projects"),
+  components: (uuid: string) => req<ComponentsResult>(`/api/projects/${uuid}/components?echo=1`),
 }

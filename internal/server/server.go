@@ -53,6 +53,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/sources/{id}/run", s.runSource)
 	s.mux.HandleFunc("GET /api/runs", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, s.Hub.Store.Runs()) })
 	s.mux.HandleFunc("GET /api/projects", s.projects)
+	s.mux.HandleFunc("GET /api/projects/{id}/components", s.components)
 
 	sub, _ := fs.Sub(distFS, "dist")
 	files := http.FileServerFS(sub)
@@ -102,6 +103,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 			out["dtrackReachable"], out["dtrackError"] = false, err.Error()
 		} else {
 			out["dtrackReachable"], out["dtrackVersion"] = true, v
+			out["vulnData"] = s.Hub.CheckVulnData(ctx)
 		}
 	}
 	writeJSON(w, 200, out)
@@ -144,6 +146,22 @@ func (s *Server) runSource(w http.ResponseWriter, r *http.Request) {
 		s.Hub.Store.FinishRun(run.ID, res, err)
 	}()
 	writeJSON(w, 202, run)
+}
+
+func (s *Server) components(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
+	defer cancel()
+	res, err := s.Hub.ProjectComponents(ctx, r.PathValue("id"), r.URL.Query().Get("echo") == "1")
+	switch {
+	case err == nil:
+		writeJSON(w, 200, res)
+	case strings.Contains(err.Error(), "invalid project id"):
+		writeErr(w, 400, err.Error())
+	case strings.Contains(err.Error(), "not configured"):
+		writeErr(w, 409, err.Error())
+	default:
+		writeErr(w, 502, err.Error())
+	}
 }
 
 func (s *Server) projects(w http.ResponseWriter, r *http.Request) {

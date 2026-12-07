@@ -13,6 +13,18 @@ export function StatusBar({ status, generators }: { status?: Status; generators?
           </AlertDescription>
         </Alert>
       )}
+      {status?.vulnData?.checked && (!status.vulnData.nuget || !status.vulnData.maven) && (
+        <Alert>
+          <AlertTitle>
+            Vulnerability data is missing for {[!status.vulnData.nuget && ".NET (NuGet)", !status.vulnData.maven && "Java (Maven)"].filter(Boolean).join(" and ")}
+          </AlertTitle>
+          <AlertDescription>
+            Dependency-Track shows “0 vulnerabilities” for these packages because it has no advisories for them, which does not
+            mean they are clean. Enable the OSV data source (Administration → Vulnerability Sources → OSV) or run
+            scripts/dt-enable-osv.sh; see the README.
+          </AlertDescription>
+        </Alert>
+      )}
       {status?.dtrackConfigured && status.dtrackReachable === false && (
         <Alert variant="destructive">
           <AlertTitle>Cannot reach Dependency-Track</AlertTitle>

@@ -108,11 +108,21 @@ func Analyze(ctx context.Context, bom []byte, lookup Lookup, concurrency int) (*
 	if err := json.Unmarshal(bom, &doc); err != nil {
 		return nil, fmt.Errorf("parse bom: %w", err)
 	}
+	purls := make([]string, len(doc.Components))
+	for i, c := range doc.Components {
+		purls[i] = c.Purl
+	}
+	return AnalyzePurls(ctx, purls, lookup, concurrency)
+}
+
+// AnalyzePurls is Analyze for a list of package URLs (components without a purl are counted
+// as ineligible).
+func AnalyzePurls(ctx context.Context, purls []string, lookup Lookup, concurrency int) (*Report, error) {
 	seen := map[string]bool{}
 	var refs []Ref
 	rep := &Report{}
-	for _, c := range doc.Components {
-		r, ok := ParsePurl(c.Purl)
+	for _, purl := range purls {
+		r, ok := ParsePurl(purl)
 		if !ok {
 			rep.Ineligible++
 			continue

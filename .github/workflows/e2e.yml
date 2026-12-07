@@ -193,10 +193,16 @@ jobs:
       - name: Start Dependency-Track and create an API key (scripts/dt-bootstrap.sh)
         run: |
           docker compose up -d dtrack-apiserver dtrack-postgres
-          key="$(scripts/dt-bootstrap.sh)"
+          pw="Ci-$(openssl rand -hex 10)"
+          echo "::add-mask::$pw"
+          echo "DT_ADMIN_PASSWORD=$pw" >> "$GITHUB_ENV"
+          key="$(DT_ADMIN_PASSWORD="$pw" scripts/dt-bootstrap.sh)"
           echo "::add-mask::$key"
           echo "SBOMHUB_DTRACK_API_KEY=$key" >> "$GITHUB_ENV"
           echo "SBOMHUB_DTRACK_URL=http://localhost:8080" >> "$GITHUB_ENV"
+
+      - name: Enable vulnerability data for .NET and Java (scripts/dt-enable-osv.sh)
+        run: scripts/dt-enable-osv.sh
 
       - name: Upload the Windows-generated SBOMs (README CLI flow)
         run: |
@@ -210,4 +216,22 @@ jobs:
       - name: Assert the inventory
         env:
           EXPECT_TAGS: "dotnet-sdk=team:payments,appid:APP-1042,risk:high"
+          # Newtonsoft.Json 12.0.3 (NuGet) and log4j-core 2.14.1 (Maven) are known-vulnerable
+          EXPECT_VULNS: "dotnet-sdk,maven-app"
         run: scripts/assert-inventory.py dotnet-sdk dotnet-legacy maven-app iis-site busybox github-export
+
+      - name: Per-component view (the API behind the UI)
+        run: |
+          sbom-hub serve --addr 127.0.0.1:8088 --data "$RUNNER_TEMP/hub" >"$RUNNER_TEMP/hub.log" 2>&1 &
+          for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:8088/api/healthz >/dev/null 2>&1 && break; sleep 1; done
+          uuid="$(curl -fsS -H "X-Api-Key: $SBOMHUB_DTRACK_API_KEY" "$SBOMHUB_DTRACK_URL/api/v1/project?name=maven-app" | python3 -c 'import sys,json;print(json.load(sys.stdin)[0]["uuid"])')"
+          curl -fsS "http://127.0.0.1:8088/api/projects/$uuid/components" | python3 -c '
+          import sys, json
+          d = json.load(sys.stdin)
+          assert d["vulnAccess"], d.get("warnings")
+          log4j = next(c for c in d["components"] if c["name"] == "log4j-core")
+          sev = [v["severity"] for v in log4j["vulns"]]
+          print("log4j-core", log4j["version"], "license", log4j.get("license"), "vulnerabilities", sev)
+          assert "CRITICAL" in sev, "log4j-core 2.14.1 should have a critical vulnerability"
+          assert d["components"][0]["name"] == "log4j-core" or d["components"][0]["vulns"], "worst components should sort first"
+          print("per-component view OK:", len(d["components"]), "components")'

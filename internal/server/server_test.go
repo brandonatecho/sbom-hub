@@ -115,3 +115,10 @@ func between(s, a, b string) string {
 	s = s[i+len(a):]
 	return s[:strings.Index(s, b)]
 }
+
+func TestComponentsEndpointValidatesID(t *testing.T) {
+	h := newTestServer(t)
+	if w := do(h, "GET", "/api/projects/not-a-uuid/components", "", nil); w.Code != 400 && w.Code != 409 {
+		t.Fatalf("bad id: %d %s", w.Code, w.Body)
+	}
+}

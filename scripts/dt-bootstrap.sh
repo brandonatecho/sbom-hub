@@ -15,7 +15,7 @@ curl -fsS -o /dev/null -d username=admin -d password=admin -d newPassword="$PW" 
 JWT=$(curl -fsS -d username=admin --data-urlencode password="$PW" "$A/user/login")
 H="Authorization: Bearer $JWT"
 TEAM=$(curl -fsS -H "$H" "$A/team" | python3 -c 'import sys,json;print(next(t["uuid"] for t in json.load(sys.stdin) if t["name"]=="Automation"))')
-for p in BOM_UPLOAD PORTFOLIO_MANAGEMENT PROJECT_CREATION_UPLOAD; do
+for p in BOM_UPLOAD PORTFOLIO_MANAGEMENT PROJECT_CREATION_UPLOAD VIEW_VULNERABILITY; do
   curl -sS -o /dev/null -X POST -H "$H" "$A/permission/$p/team/$TEAM" || true   # 304 if already granted
 done
 curl -fsS -X PUT -H "$H" "$A/team/$TEAM/key" | python3 -c 'import sys,json;print(json.load(sys.stdin)["key"])'

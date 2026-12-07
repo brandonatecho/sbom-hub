@@ -1,0 +1,3 @@
+kind: Added
+body: Per-component screen. Click a project in the Inventory tab (or "View components" on a run) to see every component with version, type, license, vulnerabilities by severity with advisory links, and Echo coverage with the newest patched build; with search and "only vulnerable" / "only not covered by Echo" filters. The Inventory tab now shows vulnerability counts by severity.
+time: 2026-12-07T14:00:00.000000-07:00

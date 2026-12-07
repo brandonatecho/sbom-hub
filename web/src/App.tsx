@@ -1,5 +1,8 @@
+import { useState } from "react"
 import { toast } from "sonner"
 import { AddSourceDialog } from "@/components/add-source-dialog"
+import { ProjectDetail } from "@/components/project-detail"
+import { sevClass } from "@/components/severity"
 import { StatusBar } from "@/components/status-bar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -7,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Toaster } from "@/components/ui/sonner"
-import { api, type Run } from "@/lib/api"
+import { api, type Project, type Run } from "@/lib/api"
 import { usePoll } from "@/lib/use-poll"
 import logoDark from "@/assets/echo-logo-dark.svg"
 import logoLight from "@/assets/echo-logo-light.svg"
@@ -15,6 +18,25 @@ import logoLight from "@/assets/echo-logo-light.svg"
 const when = (s?: string) => (s && !s.startsWith("0001") ? new Date(s).toLocaleString() : "—")
 const where = (s: { path?: string; gitUrl?: string; repo?: string; image?: string; digest?: string }) =>
   s.path ?? s.gitUrl ?? s.repo ?? s.image ?? (s.digest ? s.digest.slice(0, 19) + "…" : "—")
+
+function VulnBadges({ m }: { m: NonNullable<Project["metrics"]> }) {
+  if (!m.vulnerabilities) return <span className="text-muted-foreground">none found</span>
+  const parts: [string, number, string][] = [
+    ["Critical", m.critical, sevClass.CRITICAL],
+    ["High", m.high, sevClass.HIGH],
+    ["Medium", m.medium, sevClass.MEDIUM],
+    ["Low", m.low, sevClass.LOW],
+  ]
+  return (
+    <div className="flex flex-wrap gap-1">
+      {parts.filter(([, n]) => n > 0).map(([label, n, cls]) => (
+        <span key={label} title={`${n} ${label.toLowerCase()}`} className={`rounded-full px-2 py-0.5 text-xs font-medium ${cls}`}>
+          {n} {label}
+        </span>
+      ))}
+    </div>
+  )
+}
 
 function RunBadge({ status }: { status: Run["status"] }) {
   const v = status === "failed" ? "destructive" : status === "running" ? "outline" : "secondary"
@@ -27,6 +49,13 @@ export default function App() {
   const sources = usePoll(api.sources)
   const runs = usePoll(api.runs, 3000)
   const projects = usePoll(api.projects, 30000)
+  const [tab, setTab] = useState("sources")
+  const [selected, setSelected] = useState<{ uuid: string; name: string; version?: string; tags?: string[] } | null>(null)
+
+  function openProject(uuid: string, name: string, version?: string, tags?: string[]) {
+    setSelected({ uuid, name, version, tags })
+    setTab("inventory")
+  }
 
   async function run(id: string, name: string) {
     try {
@@ -65,7 +94,7 @@ export default function App() {
       </header>
       <StatusBar status={status.data} generators={gens.data} />
 
-      <Tabs defaultValue="sources">
+      <Tabs value={tab} onValueChange={(v) => { setTab(String(v)); if (v !== "inventory") setSelected(null) }}>
         <TabsList>
           <TabsTrigger value="sources">Sources</TabsTrigger>
           <TabsTrigger value="runs">Runs</TabsTrigger>
@@ -136,7 +165,11 @@ export default function App() {
                       </TableCell>
                       <TableCell>{when(r.started)}</TableCell>
                       <TableCell className="max-w-96 text-xs text-muted-foreground">
-                        <div className="truncate" title={r.error}>{r.error ?? (r.projectUuid ? `project ${r.projectUuid}` : "")}</div>
+                        <div className="truncate" title={r.error}>{r.error ?? (r.projectUuid ? (
+                          <button className="underline-offset-4 hover:underline" onClick={() => openProject(r.projectUuid!, r.sourceName)}>
+                            View components →
+                          </button>
+                        ) : "")}</div>
                         {r.warnings?.map((w) => <div key={w} className="truncate text-amber-600 dark:text-amber-400" title={w}>⚠ {w}</div>)}
                       </TableCell>
                     </TableRow>
@@ -148,25 +181,35 @@ export default function App() {
         </TabsContent>
 
         <TabsContent value="inventory">
+          {selected ? (
+            <ProjectDetail {...selected} onBack={() => setSelected(null)} />
+          ) : (
           <Card>
-            <CardHeader><CardTitle>Inventory</CardTitle><CardDescription>Projects currently in Dependency-Track.</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Inventory</CardTitle><CardDescription>Projects currently in Dependency-Track. Click one to see its components.</CardDescription></CardHeader>
             <CardContent>
               {projects.error && <p className="text-sm text-muted-foreground">{projects.error}</p>}
               <Table>
-                <TableHeader><TableRow><TableHead>Project</TableHead><TableHead>Tags</TableHead><TableHead className="text-right">Components</TableHead><TableHead className="text-right">Vulnerabilities</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Project</TableHead><TableHead>Tags</TableHead><TableHead className="text-right">Components</TableHead><TableHead>Vulnerabilities</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {projects.data?.map((p) => (
                     <TableRow key={p.uuid}>
-                      <TableCell className="font-medium">{p.name} <span className="text-muted-foreground">{p.version}</span></TableCell>
+                      <TableCell className="font-medium">
+                        <button className="text-left underline-offset-4 hover:underline" onClick={() => openProject(p.uuid, p.name, p.version, p.tags?.map((t) => t.name))}>
+                          {p.name} <span className="text-muted-foreground">{p.version}</span>
+                        </button>
+                      </TableCell>
                       <TableCell><div className="flex flex-wrap gap-1">{p.tags?.map((t) => <Badge key={t.name} variant="secondary">{t.name}</Badge>)}</div></TableCell>
                       <TableCell className="text-right">{p.metrics?.components ?? "—"}</TableCell>
-                      <TableCell className="text-right">{p.metrics ? p.metrics.vulnerabilities : "—"}</TableCell>
+                      <TableCell>
+                        {p.metrics ? <VulnBadges m={p.metrics} /> : "—"}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </CardContent>
           </Card>
+          )}
         </TabsContent>
       </Tabs>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-muted-foreground">

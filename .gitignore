@@ -11,3 +11,6 @@ web/.vite/
 .env
 *.local
 target/
+# .NET build output (generated when sample projects are restored or built)
+obj/
+bin/

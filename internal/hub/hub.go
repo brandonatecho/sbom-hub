@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/buildecho/sbom-hub/internal/dtrack"
 	"github.com/buildecho/sbom-hub/internal/echoapi"
@@ -41,6 +43,10 @@ type Hub struct {
 	Gens  *generate.Registry
 	Store *store.Store
 	Run   runner.Func
+
+	vulnMu sync.Mutex
+	vulnAt time.Time
+	vuln   VulnData
 }
 
 func New(cfg Config, st *store.Store) *Hub {
@@ -246,6 +252,40 @@ func (h *Hub) Execute(ctx context.Context, s store.Source) (store.Result, error)
 	}
 	res.ProjectUUID = up.ProjectUUID
 	return res, nil
+}
+
+// VulnData says whether Dependency-Track has vulnerability data for the ecosystems SBOM Hub
+// scans most. NuGet and Maven advisories come from the OSV data source; Dependency-Track's
+// default NVD data matches them poorly, so without OSV their findings are missing or incomplete.
+type VulnData struct {
+	Checked bool `json:"checked"` // false when the check could not be made (no access, unreachable)
+	NuGet   bool `json:"nuget"`
+	Maven   bool `json:"maven"`
+}
+
+// Well-known advisories used as canaries: Newtonsoft.Json (NuGet) and Log4Shell (Maven).
+const (
+	canaryNuGet = "GHSA-5crp-9r3c-p9vr"
+	canaryMaven = "GHSA-jfh8-c2jp-5v3q"
+)
+
+// CheckVulnData looks for the canary advisories, caching the answer briefly.
+func (h *Hub) CheckVulnData(ctx context.Context) VulnData {
+	h.vulnMu.Lock()
+	defer h.vulnMu.Unlock()
+	if time.Since(h.vulnAt) < time.Minute && h.vulnAt != (time.Time{}) {
+		return h.vuln
+	}
+	var v VulnData
+	if dt, err := h.DT(); err == nil {
+		n, e1 := dt.HasAdvisory(ctx, "GITHUB", canaryNuGet)
+		m, e2 := dt.HasAdvisory(ctx, "GITHUB", canaryMaven)
+		if e1 == nil && e2 == nil {
+			v = VulnData{Checked: true, NuGet: n, Maven: m}
+		}
+	}
+	h.vuln, h.vulnAt = v, time.Now()
+	return v
 }
 
 // SanitizeURL hides credentials in URLs before they are logged or returned.

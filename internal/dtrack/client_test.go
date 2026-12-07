@@ -67,3 +67,57 @@ func TestErrorsSurfaceStatus(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestHasAdvisory(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/vulnerability/source/GITHUB/vuln/GHSA-present":
+			_, _ = w.Write([]byte(`{"vulnId":"GHSA-present"}`))
+		case "/api/v1/vulnerability/source/GITHUB/vuln/GHSA-boom":
+			http.Error(w, "x", http.StatusInternalServerError)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	c := New(srv.URL, "k")
+	if ok, err := c.HasAdvisory(context.Background(), "GITHUB", "GHSA-present"); !ok || err != nil {
+		t.Fatalf("present: %v %v", ok, err)
+	}
+	if ok, err := c.HasAdvisory(context.Background(), "GITHUB", "GHSA-absent"); ok || err != nil {
+		t.Fatalf("a 404 means absent, not an error: %v %v", ok, err)
+	}
+	if _, err := c.HasAdvisory(context.Background(), "GITHUB", "GHSA-boom"); err == nil {
+		t.Fatal("a server error must surface, not read as absent")
+	}
+}
+
+func TestComponentsPaginatesAndFindingsSkipSuppressed(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/component/project/p1":
+			w.Header().Set("X-Total-Count", "250")
+			n := 200
+			if r.URL.Query().Get("pageNumber") == "2" {
+				n = 50
+			}
+			items := make([]map[string]string, n)
+			for i := range items {
+				items[i] = map[string]string{"name": "c", "version": "1"}
+			}
+			_ = json.NewEncoder(w).Encode(items)
+		case "/api/v1/finding/project/p1":
+			_, _ = w.Write([]byte(`[{"analysis":{"isSuppressed":true}},{"analysis":{"isSuppressed":false}}]`))
+		}
+	}))
+	defer srv.Close()
+	c := New(srv.URL, "k")
+	comps, err := c.Components(context.Background(), "p1")
+	if err != nil || len(comps) != 250 {
+		t.Fatalf("all pages must be fetched: %d %v", len(comps), err)
+	}
+	fs, err := c.Findings(context.Background(), "p1")
+	if err != nil || len(fs) != 1 {
+		t.Fatalf("suppressed findings must be dropped: %d %v", len(fs), err)
+	}
+}

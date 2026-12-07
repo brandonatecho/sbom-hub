@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -110,6 +111,8 @@ type Project struct {
 		Vulnerabilities int `json:"vulnerabilities"`
 		Critical        int `json:"critical"`
 		High            int `json:"high"`
+		Medium          int `json:"medium"`
+		Low             int `json:"low"`
 	} `json:"metrics"`
 }
 
@@ -120,6 +123,139 @@ func (c *Client) Projects(ctx context.Context) ([]Project, error) {
 		return nil, err
 	}
 	return ps, nil
+}
+
+// Component is one component of a project's SBOM as Dependency-Track stores it.
+type Component struct {
+	UUID            string `json:"uuid"`
+	Group           string `json:"group"`
+	Name            string `json:"name"`
+	Version         string `json:"version"`
+	Purl            string `json:"purl"`
+	License         string `json:"license"`
+	ResolvedLicense *struct {
+		LicenseID string `json:"licenseId"`
+		Name      string `json:"name"`
+	} `json:"resolvedLicense"`
+	IsInternal bool `json:"isInternal"`
+}
+
+// LicenseName returns the best available license label, or "" when unknown.
+func (c Component) LicenseName() string {
+	switch {
+	case c.ResolvedLicense != nil && c.ResolvedLicense.LicenseID != "":
+		return c.ResolvedLicense.LicenseID
+	case c.ResolvedLicense != nil:
+		return c.ResolvedLicense.Name
+	case strings.HasPrefix(c.License, "Unknown"):
+		return ""
+	}
+	return c.License
+}
+
+// Finding is one vulnerability matched to one component.
+type Finding struct {
+	Component struct {
+		UUID string `json:"uuid"`
+	} `json:"component"`
+	Vulnerability struct {
+		VulnID   string  `json:"vulnId"`
+		Source   string  `json:"source"`
+		Severity string  `json:"severity"`
+		CVSS     float64 `json:"cvssV3BaseScore"`
+		Aliases  []struct {
+			CveID  string `json:"cveId"`
+			GhsaID string `json:"ghsaId"`
+		} `json:"aliases"`
+	} `json:"vulnerability"`
+	Analysis struct {
+		IsSuppressed bool `json:"isSuppressed"`
+	} `json:"analysis"`
+}
+
+// pages fetches every page of a paginated list endpoint (Dependency-Track reports the total in
+// the X-Total-Count header).
+func (c *Client) pages(ctx context.Context, path string) ([]json.RawMessage, error) {
+	const size = 200
+	var all []json.RawMessage
+	for page := 1; page <= 500; page++ {
+		sep := "?"
+		if strings.Contains(path, "?") {
+			sep = "&"
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("%s%s%spageSize=%d&pageNumber=%d", c.BaseURL, path, sep, size, page), nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("X-Api-Key", c.APIKey)
+		resp, err := c.HTTP.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		data, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
+		_ = resp.Body.Close()
+		if resp.StatusCode/100 != 2 {
+			return nil, &HTTPError{Status: resp.StatusCode, Body: string(data[:min(len(data), 300)])}
+		}
+		var batch []json.RawMessage
+		if err := json.Unmarshal(data, &batch); err != nil {
+			return nil, err
+		}
+		all = append(all, batch...)
+		total, _ := strconv.Atoi(resp.Header.Get("X-Total-Count"))
+		if len(batch) < size || (total > 0 && len(all) >= total) {
+			break
+		}
+	}
+	return all, nil
+}
+
+// Components lists every component of a project.
+func (c *Client) Components(ctx context.Context, projectUUID string) ([]Component, error) {
+	raw, err := c.pages(ctx, "/api/v1/component/project/"+url.PathEscape(projectUUID))
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Component, 0, len(raw))
+	for _, r := range raw {
+		var comp Component
+		if err := json.Unmarshal(r, &comp); err != nil {
+			return nil, err
+		}
+		out = append(out, comp)
+	}
+	return out, nil
+}
+
+// Findings lists the unsuppressed vulnerabilities of a project. It needs the
+// VIEW_VULNERABILITY permission; without it Dependency-Track answers 403.
+func (c *Client) Findings(ctx context.Context, projectUUID string) ([]Finding, error) {
+	var fs []Finding
+	if err := c.do(ctx, http.MethodGet, "/api/v1/finding/project/"+url.PathEscape(projectUUID)+"?suppressed=false", nil, &fs); err != nil {
+		return nil, err
+	}
+	out := fs[:0]
+	for _, f := range fs {
+		if !f.Analysis.IsSuppressed {
+			out = append(out, f)
+		}
+	}
+	return out, nil
+}
+
+// HasAdvisory reports whether Dependency-Track holds the advisory source/id (for example
+// GITHUB/GHSA-...). It is used as a canary for whether a vulnerability data source such as OSV
+// has been mirrored, because the settings themselves need admin rights that SBOM Hub's key lacks.
+func (c *Client) HasAdvisory(ctx context.Context, source, id string) (bool, error) {
+	err := c.do(ctx, http.MethodGet, "/api/v1/vulnerability/source/"+url.PathEscape(source)+"/vuln/"+url.PathEscape(id), nil, nil)
+	if err == nil {
+		return true, nil
+	}
+	var he *HTTPError
+	if errors.As(err, &he) && he.Status == http.StatusNotFound {
+		return false, nil
+	}
+	return false, err
 }
 
 // HTTPError is a non-2xx response from Dependency-Track.

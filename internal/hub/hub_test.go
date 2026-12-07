@@ -131,3 +131,38 @@ func TestExecuteWarnsOnEmptyBOM(t *testing.T) {
 		t.Fatalf("warnings: %v", res.Warnings)
 	}
 }
+
+func TestCheckVulnData(t *testing.T) {
+	calls := 0
+	have := map[string]bool{canaryNuGet: true, canaryMaven: false}
+	dt := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		for id, ok := range have {
+			if strings.HasSuffix(r.URL.Path, "/vuln/"+id) && ok {
+				_, _ = w.Write([]byte(`{}`))
+				return
+			}
+		}
+		http.NotFound(w, r)
+	}))
+	h := New(Config{DataDir: t.TempDir(), DTrackURL: dt.URL, DTrackAPIKey: "k"}, nil)
+	v := h.CheckVulnData(context.Background())
+	if !v.Checked || !v.NuGet || v.Maven {
+		t.Fatalf("expected NuGet yes, Maven no: %+v", v)
+	}
+	before := calls
+	h.CheckVulnData(context.Background())
+	if calls != before {
+		t.Fatal("the answer should be cached for a minute")
+	}
+	dt.Close()
+	// unreachable Dependency-Track: unchecked, never "missing"
+	h2 := New(Config{DataDir: t.TempDir(), DTrackURL: dt.URL, DTrackAPIKey: "k"}, nil)
+	if v := h2.CheckVulnData(context.Background()); v.Checked {
+		t.Fatalf("an unreachable server must not be reported as a data gap: %+v", v)
+	}
+	// not configured at all
+	if v := New(Config{DataDir: t.TempDir()}, nil).CheckVulnData(context.Background()); v.Checked {
+		t.Fatalf("unconfigured: %+v", v)
+	}
+}
