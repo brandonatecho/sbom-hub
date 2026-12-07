@@ -55,6 +55,7 @@ export type Project = {
   name: string
   version: string
   tags?: { name: string }[]
+  parent?: { uuid: string; name: string } | null
   metrics?: {
     components: number
     vulnerabilities: number

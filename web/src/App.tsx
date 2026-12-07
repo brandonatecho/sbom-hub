@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Toaster } from "@/components/ui/sonner"
 import { api, type Run, type Source } from "@/lib/api"
 import { projectForSource, sourceForProject } from "@/lib/link"
+import { groupProjects } from "@/lib/portfolio"
 import { usePoll } from "@/lib/use-poll"
 import logoDark from "@/assets/echo-logo-dark.svg"
 import logoLight from "@/assets/echo-logo-light.svg"
@@ -39,6 +40,14 @@ export default function App() {
   const runs = usePoll(api.runs, 3000)
   const projects = usePoll(api.projects, 30000)
   const [tab, setTab] = useState("sources")
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const togglePortfolio = (uuid: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (next.has(uuid)) next.delete(uuid)
+      else next.add(uuid)
+      return next
+    })
   const [selected, setSelected] = useState<{ uuid: string; name: string; version?: string; tags?: string[] } | null>(null)
 
   function openProject(uuid: string, name: string, version?: string, tags?: string[]) {
@@ -203,20 +212,45 @@ export default function App() {
               <Table>
                 <TableHeader><TableRow><TableHead>Project</TableHead><TableHead>Type</TableHead><TableHead>Location</TableHead><TableHead>Tags</TableHead><TableHead className="text-right">Components</TableHead><TableHead>Vulnerabilities</TableHead></TableRow></TableHeader>
                 <TableBody>
-                  {projects.data?.map((p) => (
-                    <TableRow key={p.uuid}>
-                      <TableCell className="font-medium">
-                        <button className="text-left underline-offset-4 hover:underline" onClick={() => openProject(p.uuid, p.name, p.version, p.tags?.map((t) => t.name))}>
-                          {p.name} <span className="text-muted-foreground">{p.version}</span>
-                        </button>
-                      </TableCell>
-                      <TypeCell source={sourceForProject(p, runs.data, sources.data)} />
-                      <LocationCell source={sourceForProject(p, runs.data, sources.data)} />
-                      <TableCell><div className="flex flex-wrap gap-1">{p.tags?.map((t) => <Badge key={t.name} variant="secondary">{t.name}</Badge>)}</div></TableCell>
-                      <TableCell className="text-right">{p.metrics?.components ?? "—"}</TableCell>
-                      <VulnCell project={p} />
-                    </TableRow>
-                  ))}
+                  {groupProjects(projects.data ?? [], collapsed).map(({ project: p, depth, portfolio }) => {
+                    const src = portfolio ? undefined : sourceForProject(p, runs.data, sources.data)
+                    return (
+                      <TableRow key={p.uuid} className={portfolio ? "bg-muted/30" : undefined}>
+                        <TableCell className="font-medium">
+                          <div style={{ paddingLeft: depth * 20 }}>
+                            {portfolio ? (
+                              <button
+                                className="text-left underline-offset-4 hover:underline"
+                                title="A portfolio groups applications. Its numbers are the sum of its applications. Click to collapse or expand."
+                                onClick={() => togglePortfolio(p.uuid)}
+                              >
+                                <span className="mr-1 text-muted-foreground">{collapsed.has(p.uuid) ? "▸" : "▾"}</span>
+                                {p.name} <span className="text-muted-foreground">{p.version}</span>
+                              </button>
+                            ) : (
+                              <button className="text-left underline-offset-4 hover:underline" onClick={() => openProject(p.uuid, p.name, p.version, p.tags?.map((t) => t.name))}>
+                                {p.name} <span className="text-muted-foreground">{p.version}</span>
+                              </button>
+                            )}
+                          </div>
+                        </TableCell>
+                        {portfolio ? (
+                          <>
+                            <TableCell><Badge variant="outline">portfolio</Badge></TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{portfolio.count} application{portfolio.count === 1 ? "" : "s"}</TableCell>
+                          </>
+                        ) : (
+                          <>
+                            <TypeCell source={src} />
+                            <LocationCell source={src} />
+                          </>
+                        )}
+                        <TableCell><div className="flex flex-wrap gap-1">{p.tags?.map((t) => <Badge key={t.name} variant="secondary">{t.name}</Badge>)}</div></TableCell>
+                        <TableCell className="text-right">{portfolio ? portfolio.totals.components : p.metrics?.components ?? "—"}</TableCell>
+                        <VulnCell project={p} metrics={portfolio?.totals} />
+                      </TableRow>
+                    )
+                  })}
                 </TableBody>
               </Table>
             </CardContent>

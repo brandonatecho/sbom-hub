@@ -1,0 +1,3 @@
+kind: Changed
+body: Portfolios are now marked in the Inventory tab. A portfolio row shows a "portfolio" badge, how many applications it holds and their combined components and vulnerabilities, with its applications nested underneath; click it to collapse or expand.
+time: 2026-12-07T15:30:00.000000-07:00

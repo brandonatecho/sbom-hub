@@ -106,6 +106,11 @@ type Project struct {
 	Tags    []struct {
 		Name string `json:"name"`
 	} `json:"tags"`
+	// Parent is the portfolio project this one is grouped under, if any.
+	Parent *struct {
+		UUID string `json:"uuid"`
+		Name string `json:"name"`
+	} `json:"parent"`
 	Metrics *struct {
 		Components      int `json:"components"`
 		Vulnerabilities int `json:"vulnerabilities"`

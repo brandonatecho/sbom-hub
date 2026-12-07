@@ -33,8 +33,8 @@ export function LocationCell({ source }: { source?: Source }) {
 }
 
 /** Vulnerabilities cell from Dependency-Track project metrics. */
-export function VulnCell({ project }: { project?: Project }) {
-  const m = project?.metrics
+export function VulnCell({ project, metrics }: { project?: Project; metrics?: NonNullable<Project["metrics"]> }) {
+  const m = metrics ?? project?.metrics
   if (!m) return <TableCell className="text-muted-foreground" title="Not uploaded yet, or still being analysed">—</TableCell>
   if (!m.vulnerabilities) return <TableCell className="text-muted-foreground">none found</TableCell>
   const parts: [string, number, string][] = [
