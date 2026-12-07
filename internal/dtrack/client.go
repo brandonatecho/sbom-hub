@@ -98,6 +98,43 @@ func (c *Client) Version(ctx context.Context) (string, error) {
 	return v.Version, nil
 }
 
+// GetProject fetches one project, including its tags.
+func (c *Client) GetProject(ctx context.Context, uuid string) (*Project, error) {
+	var p Project
+	if err := c.do(ctx, http.MethodGet, "/api/v1/project/"+url.PathEscape(uuid), nil, &p); err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+// LookupProject finds a project by name and version, or returns nil when there is none.
+func (c *Client) LookupProject(ctx context.Context, name, version string) (*Project, error) {
+	q := url.Values{"name": {name}, "version": {version}}
+	var p Project
+	err := c.do(ctx, http.MethodGet, "/api/v1/project/lookup?"+q.Encode(), nil, &p)
+	var he *HTTPError
+	if errors.As(err, &he) && he.Status == http.StatusNotFound {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+// SetProjectTags replaces a project's tags (a partial update: other fields are untouched).
+// It needs the PORTFOLIO_MANAGEMENT permission.
+func (c *Client) SetProjectTags(ctx context.Context, uuid string, tags []string) error {
+	type tag struct {
+		Name string `json:"name"`
+	}
+	ts := make([]tag, len(tags))
+	for i, t := range tags {
+		ts[i] = tag{t}
+	}
+	return c.do(ctx, http.MethodPatch, "/api/v1/project/"+url.PathEscape(uuid), map[string]any{"tags": ts}, nil)
+}
+
 // Project is the subset of a Dependency-Track project the UI shows.
 type Project struct {
 	UUID    string `json:"uuid"`

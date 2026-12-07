@@ -107,7 +107,16 @@ export type ComponentsResult = {
   warnings?: string[]
 }
 
+export type TagsResult = {
+  tags: string[]
+  sourceUpdated: boolean
+  projectUpdated: boolean
+  note?: string
+}
+
 export const api = {
+  setTags: (body: { sourceId?: string; projectUuid?: string; tags: string[] }) =>
+    req<TagsResult>("/api/tags", { method: "PUT", body: JSON.stringify(body) }),
   guides: () => req<Guide[]>("/api/docs"),
   guide: (slug: string) => reqText(`/api/docs/${encodeURIComponent(slug)}`),
   status: () => req<Status>("/api/status"),
@@ -118,5 +127,6 @@ export const api = {
   runSource: (id: string) => req<Run>(`/api/sources/${id}/run`, { method: "POST" }),
   runs: () => req<Run[]>("/api/runs"),
   projects: () => req<Project[]>("/api/projects"),
-  components: (uuid: string) => req<ComponentsResult>(`/api/projects/${uuid}/components?echo=1`),
+  /** Echo coverage needs a catalog lookup per package, which is slow; ask for it only when it is shown. */
+  components: (uuid: string, echo = true) => req<ComponentsResult>(`/api/projects/${uuid}/components${echo ? "?echo=1" : ""}`),
 }

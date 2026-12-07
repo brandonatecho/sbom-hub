@@ -13,6 +13,9 @@ import (
 	"github.com/buildecho/sbom-hub/internal/echocover"
 )
 
+// ValidUUID reports whether s looks like a Dependency-Track project id.
+func ValidUUID(s string) bool { return uuidRe.MatchString(s) }
+
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 // VulnItem is one vulnerability on one component.

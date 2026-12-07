@@ -7,7 +7,7 @@ export type Row = {
   /** 1 for an application inside a portfolio, 0 otherwise. */
   depth: number
   /** Set on portfolio rows: how many applications they contain and their combined metrics. */
-  portfolio?: { count: number; totals: Metrics }
+  portfolio?: { count: number; totals: Metrics; children: Project[] }
 }
 
 const sum = (ps: Project[]): Metrics =>
@@ -41,7 +41,7 @@ export function groupProjects(projects: Project[], collapsed: Set<string> = new 
       rows.push({ project: p, depth: 0 })
       continue
     }
-    rows.push({ project: p, depth: 0, portfolio: { count: kids.length, totals: sum(kids) } })
+    rows.push({ project: p, depth: 0, portfolio: { count: kids.length, totals: sum(kids), children: kids } })
     if (!collapsed.has(p.uuid)) for (const k of kids) rows.push({ project: k, depth: 1 })
   }
   return rows

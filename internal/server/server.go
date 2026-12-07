@@ -70,6 +70,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/runs", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, s.Hub.Store.Runs()) })
 	s.mux.HandleFunc("GET /api/docs", s.docsList)
 	s.mux.HandleFunc("GET /api/docs/{slug}", s.docsGet)
+	s.mux.HandleFunc("PUT /api/tags", s.setTags)
 	s.mux.HandleFunc("GET /api/projects", s.projects)
 	s.mux.HandleFunc("GET /api/projects/{id}/components", s.components)
 
@@ -134,7 +135,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 				writeErr(w, 403, "cross-origin request refused")
 				return
 			}
-			if r.Method == http.MethodPost && r.ContentLength != 0 && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+			if (r.Method == http.MethodPost || r.Method == http.MethodPut) && r.ContentLength != 0 && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 				writeErr(w, 415, "content-type must be application/json")
 				return
 			}
@@ -219,6 +220,41 @@ func (s *Server) docsGet(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 		_, _ = w.Write(b) //nolint:gosec // embedded guides, served as text/markdown with X-Content-Type-Options: nosniff
+	}
+}
+
+func (s *Server) setTags(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		SourceID    string   `json:"sourceId"`
+		ProjectUUID string   `json:"projectUuid"`
+		Tags        []string `json:"tags"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&in); err != nil {
+		writeErr(w, 400, "invalid JSON: "+err.Error())
+		return
+	}
+	if in.SourceID == "" && in.ProjectUUID == "" {
+		writeErr(w, 400, "sourceId or projectUuid is required")
+		return
+	}
+	if in.ProjectUUID != "" && !hub.ValidUUID(in.ProjectUUID) {
+		writeErr(w, 400, "invalid project id")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	res, err := s.Hub.SetTags(ctx, in.SourceID, in.ProjectUUID, in.Tags)
+	switch {
+	case err == nil:
+		writeJSON(w, 200, res)
+	case res != nil: // saved on the source but Dependency-Track refused the update
+		writeJSON(w, 502, map[string]any{"error": err.Error(), "tags": res.Tags, "sourceUpdated": res.SourceUpdated})
+	case strings.Contains(err.Error(), "not found"):
+		writeErr(w, 404, err.Error())
+	default:
+		writeErr(w, 400, err.Error())
 	}
 }
 

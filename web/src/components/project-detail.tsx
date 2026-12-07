@@ -5,14 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { SeverityPill, SeveritySummary } from "@/components/severity"
-import { api, type ComponentsResult, type ComponentView, type VulnItem } from "@/lib/api"
-
-function advisoryUrl(v: VulnItem): string | undefined {
-  const id = v.cve || v.id
-  if (id.startsWith("GHSA-")) return `https://github.com/advisories/${id}`
-  if (id.startsWith("CVE-")) return `https://nvd.nist.gov/vuln/detail/${id}`
-  return undefined
-}
+import { api, type ComponentsResult, type ComponentView } from "@/lib/api"
+import { advisoryUrl } from "@/lib/advisory"
+import { TagPills } from "@/components/source-cells"
 
 function EchoCell({ c, checked }: { c: ComponentView; checked: boolean }) {
   if (!checked) return <span className="text-muted-foreground">not checked</span>
@@ -33,8 +28,8 @@ function EchoCell({ c, checked }: { c: ComponentView; checked: boolean }) {
 }
 
 export function ProjectDetail({
-  uuid, name, version, tags, onBack,
-}: { uuid: string; name: string; version?: string; tags?: string[]; onBack: () => void }) {
+  uuid, name, version, tags, onBack, onEditTags,
+}: { uuid: string; name: string; version?: string; tags?: string[]; onBack: () => void; onEditTags?: () => void }) {
   const [data, setData] = useState<ComponentsResult>()
   const [error, setError] = useState<string>()
   const [q, setQ] = useState("")
@@ -86,7 +81,7 @@ export function ProjectDetail({
           <CardTitle className="text-lg">
             {name} {version && <span className="font-normal text-muted-foreground">{version}</span>}
           </CardTitle>
-          {tags?.map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}
+          <TagPills tags={tags ?? []} onEdit={onEditTags} />
         </div>
         <CardDescription>Every component in this application's SBOM. Click a row for its vulnerabilities.</CardDescription>
       </CardHeader>

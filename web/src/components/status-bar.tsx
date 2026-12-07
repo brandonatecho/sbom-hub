@@ -1,6 +1,41 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Generator, Status } from "@/lib/api"
+
+const GENERATOR_USE: Record<string, string> = {
+  maven: "Generates SBOMs for Maven projects (pom.xml), including multi-module builds. Needs Maven and a JDK.",
+  dotnet: "Generates SBOMs for .NET source: SDK-style projects and legacy packages.config. Needs the .NET SDK and dotnet-cyclonedx.",
+  syft: "Scans deployed folders (IIS sites, publish output), archives and container images. Needs Syft.",
+}
+
+/** One status pill: hover for what it means and how to fix it, click to open the relevant guide. */
+function Pill({
+  label, ok, title, body, open,
+}: { label: string; ok: boolean; title: string; body: string; open: () => void }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            onClick={open}
+            className="cursor-pointer rounded-full outline-none transition-opacity hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50"
+          />
+        }
+      >
+        <Badge variant={ok ? "secondary" : "outline"}>{label}</Badge>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-sm text-left">
+        <div className="grid gap-1">
+          <p className="font-medium">{title}</p>
+          <p>{body}</p>
+          <p className="opacity-70">Click to open the guide.</p>
+        </div>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
 
 export function StatusBar({
   status, generators, onOpenDoc,
@@ -37,14 +72,77 @@ export function StatusBar({
         </Alert>
       )}
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        {status?.dtrackReachable && <Badge variant="secondary">Dependency-Track {status.dtrackVersion}</Badge>}
-        <Badge variant={status?.echoConfigured ? "secondary" : "outline"}>Echo key {status?.echoConfigured ? "set" : "not set"}</Badge>
-        <Badge variant={status?.echoRoutingConfigured ? "secondary" : "outline"} title="Libraries key, used to route builds through Echo">Echo routing {status?.echoRoutingConfigured ? "ready" : "not set"}</Badge>
-        <Badge variant={status?.githubTokenConfigured ? "secondary" : "outline"}>GitHub token {status?.githubTokenConfigured ? "set" : "not set"}</Badge>
+        {status && !status.dtrackConfigured && (
+          <Pill
+            label="Dependency-Track not set"
+            ok={false}
+            title="Dependency-Track is not configured"
+            body="SBOM Hub uploads every SBOM to a Dependency-Track server. Set SBOMHUB_DTRACK_URL and SBOMHUB_DTRACK_API_KEY and restart."
+            open={() => onOpenDoc?.("dependency-track", "1-create-an-api-key")}
+          />
+        )}
+        {status?.dtrackConfigured && status.dtrackReachable === false && (
+          <Pill
+            label="Dependency-Track unreachable"
+            ok={false}
+            title="Cannot reach Dependency-Track"
+            body={`${status.dtrackError ?? "No answer from the server."} The URL must be the API server (port 8080 in the compose stack), reachable from where SBOM Hub runs.`}
+            open={() => onOpenDoc?.("troubleshooting")}
+          />
+        )}
+        {status?.dtrackReachable && (
+          <Pill
+            label={`Dependency-Track ${status.dtrackVersion ?? ""}`.trim()}
+            ok
+            title="Connected to Dependency-Track"
+            body={`Every SBOM is uploaded to ${status.dtrackUrl}, and the Inventory tab reads its projects, components and vulnerabilities from there.`}
+            open={() => onOpenDoc?.("dependency-track")}
+          />
+        )}
+        <Pill
+          label={`Echo key ${status?.echoConfigured ? "set" : "not set"}`}
+          ok={!!status?.echoConfigured}
+          title={status?.echoConfigured ? "Echo platform key is set" : "No Echo platform key"}
+          body={
+            status?.echoConfigured
+              ? "Used to fetch Echo image SBOMs and to look up which packages Echo vets or builds (the Echo column and coverage badges)."
+              : "Without it, Echo image sources and Echo coverage do not work. Create a key in the Echo platform under Settings → Keys, then set SBOMHUB_ECHO_KEY_NAME and SBOMHUB_ECHO_KEY."
+          }
+          open={() => onOpenDoc?.("prefer-echo")}
+        />
+        <Pill
+          label={`Echo routing ${status?.echoRoutingConfigured ? "ready" : "not set"}`}
+          ok={!!status?.echoRoutingConfigured}
+          title={status?.echoRoutingConfigured ? "Echo routing is ready" : "Echo routing is not set up"}
+          body={
+            status?.echoRoutingConfigured
+              ? "The Echo Libraries key is set, so Prefer Echo can build Maven and .NET projects against Echo's patched libraries."
+              : "Needed for Prefer Echo to build against Echo's libraries. Create a Libraries key in the Echo platform (Settings → Keys) and set SBOMHUB_ECHO_LIBRARIES_KEY_NAME (et-N) and SBOMHUB_ECHO_LIBRARIES_KEY."
+          }
+          open={() => onOpenDoc?.("prefer-echo")}
+        />
+        <Pill
+          label={`GitHub token ${status?.githubTokenConfigured ? "set" : "not set"}`}
+          ok={!!status?.githubTokenConfigured}
+          title={status?.githubTokenConfigured ? "GitHub token is set" : "No GitHub token"}
+          body={
+            status?.githubTokenConfigured
+              ? "github sources can read each repository's dependency-graph SBOM from GitHub."
+              : "github sources will fail without it. Set SBOMHUB_GITHUB_TOKEN (and SBOMHUB_GITHUB_API for GitHub Enterprise Server). Other source types are unaffected."
+          }
+          open={() => onOpenDoc?.("sources")}
+        />
         {generators?.map((g) => (
-          <Badge key={g.name} variant={g.available ? "secondary" : "outline"} title={`needs ${g.tool} on PATH`}>
-            {g.name}: {g.available ? "ready" : `${g.tool} missing`}
-          </Badge>
+          <Pill
+            key={g.name}
+            label={`${g.name}: ${g.available ? "ready" : `${g.tool} missing`}`}
+            ok={g.available}
+            title={g.available ? `${g.name} generator is ready` : `${g.name} generator is not available`}
+            body={`${GENERATOR_USE[g.name] ?? "Generates SBOMs."} ${
+              g.available ? `\`${g.tool}\` was found on the PATH.` : `\`${g.tool}\` was not found on the PATH of this process. Install it, then restart SBOM Hub.`
+            }`}
+            open={() => onOpenDoc?.("install", "2-the-generators")}
+          />
         ))}
       </div>
     </div>

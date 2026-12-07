@@ -202,3 +202,26 @@ func TestManifestContentType(t *testing.T) {
 		t.Fatalf("content type %q", got)
 	}
 }
+
+func TestSetTagsEndpointValidation(t *testing.T) {
+	h := newTestServer(t)
+	for name, body := range map[string]string{
+		"empty":         `{}`,
+		"unknown field": `{"sourceId":"x","tags":[],"admin":true}`,
+		"bad project":   `{"projectUuid":"../../x","tags":[]}`,
+		"reserved tag":  `{"sourceId":"x","tags":["echo:full"]}`,
+	} {
+		if w := do(h, "PUT", "/api/tags", body, js); w.Code != 400 {
+			t.Errorf("%s: want 400, got %d %s", name, w.Code, w.Body)
+		}
+	}
+	if w := do(h, "PUT", "/api/tags", `{"sourceId":"missing","tags":["a"]}`, js); w.Code != 404 {
+		t.Errorf("unknown source: want 404, got %d", w.Code)
+	}
+	if w := do(h, "PUT", "/api/tags", `{"sourceId":"x","tags":[]}`, map[string]string{"Content-Type": "text/plain"}); w.Code != 415 {
+		t.Errorf("non-JSON PUT must be refused, got %d", w.Code)
+	}
+	if w := do(h, "PUT", "/api/tags", `{"sourceId":"x","tags":[]}`, map[string]string{"Content-Type": "application/json", "Origin": "https://evil.example"}); w.Code != 403 {
+		t.Errorf("cross-origin PUT must be refused, got %d", w.Code)
+	}
+}

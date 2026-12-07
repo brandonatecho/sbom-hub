@@ -23,6 +23,8 @@ Syft sees what is deployed; the Maven and .NET generators see what a build resol
 
 ## Notes
 
+- To remove a source, press **Remove** in the Sources tab and confirm in the side sheet. Removing a source does not delete
+  its project in Dependency-Track.
 - Local-path and git sources run the generator against the checked-out tree. Maven writes `target/bom.json` in that
   tree.
 - A git source is cloned shallowly into a temporary directory and removed afterwards. Use SSH keys or a credential

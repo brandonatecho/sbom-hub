@@ -11,7 +11,7 @@ which generators SBOM Hub found. Use `--addr` to change the address and `--data 
 With Docker, scan local source by mounting it read-only in `compose.yaml` (see the commented `volumes:` line) and use
 the container path, for example `/src/payments-web`.
 
-Hover over a tab to see what it does. The sun / monitor / moon switch in the top right chooses the light theme, the dark
+Hover over a tab, or a status pill at the top, to see what it means. Click a status pill to open the guide for it. Everything that needs more room or a decision (adding a source, editing tags, vulnerability details, confirming a removal) opens in a side sheet, never a pop-up window. The sun / monitor / moon switch in the top right chooses the light theme, the dark
 theme, or **System** (follow your operating system, and change with it). The choice is remembered in this browser.
 
 ## 1. Add a source
@@ -34,7 +34,20 @@ warnings or errors. Running a source again uploads a fresh SBOM to the same proj
 The **Sources** tab also shows each source's vulnerabilities by severity once it has been uploaded. Click a source's
 name to open its inventory.
 
-## 3. Read the inventory
+## 3. Tags and vulnerabilities
+
+**Edit tags.** Click any tag pill (or *+ tag* / *Edit*) in the Sources tab, the Inventory tab or an application's header to open
+the tag editor. Add a tag (start with `team:`, `appid:` or `risk:` by convention), remove one with its ×, and save. The
+change is applied to the source and, if it has been uploaded, to its Dependency-Track project immediately, because a
+source's tags are re-applied on every run. Tags that start with `echo:` are set automatically from Echo coverage; they are
+shown but cannot be edited, and they survive an edit. Dependency-Track stores tags in lower case.
+
+**See the vulnerabilities.** Click a severity pill (for example *3 High*) to open the vulnerability sheet: every
+vulnerability behind that severity with its advisory link, CVSS score, the component it affects, and Echo's newest
+patched build when there is one. Use the severity chips at the top to switch severity, or *Open all components* for the
+full per-component screen. On a portfolio row it lists the vulnerabilities of all of its applications.
+
+## 4. Read the inventory
 
 The **Inventory** tab lists everything now in Dependency-Track, one row per application, with its type, location, tags,
 component count and vulnerabilities by severity. Portfolios are marked with a "portfolio" badge and show the combined

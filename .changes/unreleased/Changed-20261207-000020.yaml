@@ -1,0 +1,3 @@
+kind: Changed
+body: Sheets replace every modal. Adding a source and confirming a removal now open side sheets instead of a dialog and the browser's confirm box.
+time: 2026-12-07T18:05:00.000000-07:00

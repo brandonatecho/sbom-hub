@@ -150,6 +150,20 @@ func (s *Store) Source(id string) (Source, bool) {
 	return Source{}, false
 }
 
+// SetSourceTags replaces a source's tags.
+func (s *Store) SetSourceTags(id string, tags []string) (Source, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.d.Sources {
+		if s.d.Sources[i].ID == id {
+			s.d.Sources[i].Tags = append([]string(nil), tags...)
+			_ = s.save()
+			return s.d.Sources[i], true
+		}
+	}
+	return Source{}, false
+}
+
 func (s *Store) DeleteSource(id string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

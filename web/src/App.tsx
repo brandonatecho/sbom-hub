@@ -1,9 +1,12 @@
 import { lazy, Suspense, useState } from "react"
 import { toast } from "sonner"
-import { AddSourceDialog } from "@/components/add-source-dialog"
+import { AddSourceSheet } from "@/components/add-source-sheet"
+import { ConfirmSheet } from "@/components/confirm-sheet"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { ProjectDetail } from "@/components/project-detail"
-import { LocationCell, TypeCell, VulnCell } from "@/components/source-cells"
+import { LocationCell, TagPills, TypeCell, VulnCell } from "@/components/source-cells"
+import { TagSheet, type TagTarget } from "@/components/tag-sheet"
+import { VulnSheet, type VulnTarget } from "@/components/vuln-sheet"
 import { StatusBar } from "@/components/status-bar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -50,6 +53,10 @@ export default function App() {
     setTab("docs")
     setSelected(null)
   }
+  const [removeTarget, setRemoveTarget] = useState<Source | null>(null)
+  const [removing, setRemoving] = useState(false)
+  const [tagTarget, setTagTarget] = useState<TagTarget | null>(null)
+  const [vulnTarget, setVulnTarget] = useState<VulnTarget | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const togglePortfolio = (uuid: string) =>
     setCollapsed((prev) => {
@@ -77,6 +84,22 @@ export default function App() {
     openProject(uuid, s.name, s.version, s.tags)
   }
 
+  /** Open the vulnerability sheet for one or more projects, starting at the clicked severity. */
+  function showVulns(title: string, projects: { uuid: string; name: string; version?: string }[], severity?: string) {
+    if (projects.length === 0) {
+      toast.info("Nothing uploaded yet. Press Run on the source first.")
+      return
+    }
+    setVulnTarget({ title, projects, severity })
+  }
+
+  /** After a tag edit, reload the tables and keep an open component screen's tags in step. */
+  function tagsSaved(t: TagTarget, tags: string[]) {
+    void sources.refresh()
+    void projects.refresh()
+    setSelected((s) => (s && t.projectUuid && s.uuid === t.projectUuid ? { ...s, tags } : s))
+  }
+
   async function run(id: string, name: string) {
     try {
       await api.runSource(id)
@@ -87,13 +110,18 @@ export default function App() {
     }
   }
 
-  async function remove(id: string, name: string) {
-    if (!window.confirm(`Remove ${name}? Its Dependency-Track project is not deleted.`)) return
+  async function remove() {
+    if (!removeTarget) return
+    setRemoving(true)
     try {
-      await api.deleteSource(id)
+      await api.deleteSource(removeTarget.id)
+      toast.success(`Removed ${removeTarget.name}`)
+      setRemoveTarget(null)
       void sources.refresh()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Delete failed")
+    } finally {
+      setRemoving(false)
     }
   }
 
@@ -131,7 +159,7 @@ export default function App() {
                 <CardTitle>Sources</CardTitle>
                 <CardDescription>Repos, directories and Echo images that feed the inventory.</CardDescription>
               </div>
-              <div className="shrink-0"><AddSourceDialog onAdded={() => void sources.refresh()} /></div>
+              <div className="shrink-0"><AddSourceSheet onAdded={() => void sources.refresh()} /></div>
             </CardHeader>
             <CardContent>
               {sources.error && <p className="text-sm text-destructive">{sources.error}</p>}
@@ -157,12 +185,23 @@ export default function App() {
                       </TableCell>
                       <TypeCell source={s} />
                       <LocationCell source={s} />
-                      <TableCell><div className="flex flex-wrap gap-1">{s.tags?.map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}</div></TableCell>
-                      <VulnCell project={projectForSource(s, runs.data, projects.data)} />
+                      <TableCell>
+                        <TagPills
+                          tags={s.tags ?? []}
+                          onEdit={() => setTagTarget({ sourceId: s.id, name: s.name, version: s.version, tags: s.tags ?? [] })}
+                        />
+                      </TableCell>
+                      <VulnCell
+                        project={projectForSource(s, runs.data, projects.data)}
+                        onSelect={(sev) => {
+                          const p = projectForSource(s, runs.data, projects.data)
+                          showVulns(`${s.name} ${s.version}`, p ? [{ uuid: p.uuid, name: s.name, version: s.version }] : [], sev)
+                        }}
+                      />
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                           <Button size="sm" onClick={() => void run(s.id, s.name)}>Run</Button>
-                          <Button size="sm" variant="outline" onClick={() => void remove(s.id, s.name)}>Remove</Button>
+                          <Button size="sm" variant="outline" onClick={() => setRemoveTarget(s)}>Remove</Button>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -221,7 +260,19 @@ export default function App() {
 
         <TabsContent value="inventory">
           {selected ? (
-            <ProjectDetail {...selected} onBack={() => setSelected(null)} />
+            <ProjectDetail
+              {...selected}
+              onBack={() => setSelected(null)}
+              onEditTags={() =>
+                setTagTarget({
+                  projectUuid: selected.uuid,
+                  sourceId: sourceForProject({ uuid: selected.uuid, name: selected.name, version: selected.version ?? "" }, runs.data, sources.data)?.id,
+                  name: selected.name,
+                  version: selected.version,
+                  tags: selected.tags ?? [],
+                })
+              }
+            />
           ) : (
           <Card>
             <CardHeader><CardTitle>Inventory</CardTitle><CardDescription>Projects currently in Dependency-Track. Click one to see its components.</CardDescription></CardHeader>
@@ -263,9 +314,30 @@ export default function App() {
                             <LocationCell source={src} />
                           </>
                         )}
-                        <TableCell><div className="flex flex-wrap gap-1">{p.tags?.map((t) => <Badge key={t.name} variant="secondary">{t.name}</Badge>)}</div></TableCell>
+                        <TableCell>
+                          <TagPills
+                            tags={p.tags?.map((t) => t.name) ?? []}
+                            onEdit={() =>
+                              setTagTarget({
+                                projectUuid: p.uuid,
+                                sourceId: sourceForProject(p, runs.data, sources.data)?.id,
+                                name: p.name,
+                                version: p.version,
+                                tags: p.tags?.map((t) => t.name) ?? [],
+                              })
+                            }
+                          />
+                        </TableCell>
                         <TableCell className="text-right">{portfolio ? portfolio.totals.components : p.metrics?.components ?? "—"}</TableCell>
-                        <VulnCell project={p} metrics={portfolio?.totals} />
+                        <VulnCell
+                          project={p}
+                          metrics={portfolio?.totals}
+                          onSelect={(sev) =>
+                            portfolio
+                              ? showVulns(`${p.name}: all ${portfolio.count} applications`, portfolio.children.map((c) => ({ uuid: c.uuid, name: c.name, version: c.version })), sev)
+                              : showVulns(`${p.name} ${p.version}`, [{ uuid: p.uuid, name: p.name, version: p.version }], sev)
+                          }
+                        />
                       </TableRow>
                     )
                   })}
@@ -283,6 +355,24 @@ export default function App() {
           <a className="underline-offset-4 hover:underline" href="https://app.echohq.com" target="_blank" rel="noreferrer">Echo platform</a>
         </span>
       </footer>
+      <ConfirmSheet
+        open={!!removeTarget}
+        title="Remove source?"
+        description={removeTarget ? `${removeTarget.name} ${removeTarget.version}` : undefined}
+        confirmLabel="Remove source"
+        busy={removing}
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={() => void remove()}
+      >
+        <p>SBOM Hub will forget this source and stop running it.</p>
+        <p className="text-muted-foreground">Its project in Dependency-Track, with the components and vulnerabilities already uploaded, is not deleted.</p>
+      </ConfirmSheet>
+      <TagSheet target={tagTarget} onClose={() => setTagTarget(null)} onSaved={tagsSaved} />
+      <VulnSheet
+        target={vulnTarget}
+        onClose={() => setVulnTarget(null)}
+        onOpenProject={(uuid, name, version) => openProject(uuid, name, version)}
+      />
       <Toaster />
     </div>
     </TooltipProvider>
