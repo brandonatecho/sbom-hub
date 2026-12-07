@@ -9,6 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Toaster } from "@/components/ui/sonner"
 import { api, type Run } from "@/lib/api"
 import { usePoll } from "@/lib/use-poll"
+import logoDark from "@/assets/echo-logo-dark.svg"
+import logoLight from "@/assets/echo-logo-light.svg"
 
 const when = (s?: string) => (s && !s.startsWith("0001") ? new Date(s).toLocaleString() : "—")
 const where = (s: { path?: string; gitUrl?: string; repo?: string; digest?: string }) =>
@@ -48,9 +50,18 @@ export default function App() {
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6 p-6">
-      <header className="grid gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">sbom-hub</h1>
-        <p className="text-sm text-muted-foreground">One SBOM inventory for everything, including what Echo doesn’t serve.</p>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <a href="https://echohq.com" target="_blank" rel="noreferrer" aria-label="Echo">
+            <img src={logoLight} alt="Echo" className="h-7 dark:hidden" />
+            <img src={logoDark} alt="Echo" className="hidden h-7 dark:block" />
+          </a>
+          <span aria-hidden className="h-6 w-px bg-border" />
+          <div className="grid gap-0.5">
+            <h1 className="text-xl font-extrabold tracking-tight">SBOM Hub</h1>
+            <p className="text-sm text-muted-foreground">One SBOM inventory for everything, including what Echo doesn’t serve.</p>
+          </div>
+        </div>
       </header>
       <StatusBar status={status.data} generators={gens.data} />
 
@@ -158,6 +169,13 @@ export default function App() {
           </Card>
         </TabsContent>
       </Tabs>
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-muted-foreground">
+        <span>Built by <a className="underline-offset-4 hover:underline" href="https://echohq.com" target="_blank" rel="noreferrer">Echo</a></span>
+        <span className="flex gap-4">
+          <a className="underline-offset-4 hover:underline" href="https://docs.echohq.com" target="_blank" rel="noreferrer">Echo docs</a>
+          <a className="underline-offset-4 hover:underline" href="https://app.echohq.com" target="_blank" rel="noreferrer">Echo platform</a>
+        </span>
+      </footer>
       <Toaster />
     </div>
   )

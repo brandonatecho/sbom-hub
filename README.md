@@ -1,4 +1,11 @@
-# sbom-hub
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/echo-logo-dark.svg">
+    <img alt="Echo" src="docs/brand/echo-logo-light.svg" height="32">
+  </picture>
+</p>
+
+# SBOM Hub
 
 One SBOM inventory for everything, including what [Echo](https://echohq.com) doesn't serve.
 
@@ -127,3 +134,6 @@ sha256sum --ignore-missing -c checksums.txt
 See [CONTRIBUTING.md](CONTRIBUTING.md). `make web build test`.
 
 License: [Apache-2.0](LICENSE).
+
+"Echo" and the Echo logo are trademarks of Echo. The Apache-2.0 license covers the code, not the Echo name or
+logo (`docs/brand/`, `web/src/assets/echo-logo-*.svg`, `web/public/favicon.svg`); forks should replace them.
