@@ -1,14 +1,15 @@
 name: E2E (released binaries)
 
-# Exercises a published release the way a customer would: download, verify, generate SBOMs on a
-# Windows runner (a typical Windows/.NET shop), then upload them to a real Dependency-Track.
-# Manual only: it downloads release artifacts and starts Dependency-Track, so it is not a PR check.
+# Exercises SBOM Hub the way a customer would: install it, generate SBOMs on a Windows runner
+# (a typical Windows/.NET shop), then upload them to a real Dependency-Track.
+# version=source (default) builds this commit; version=vX.Y.Z tests the published release, including
+# its signature and checksum. Manual only: it starts Dependency-Track, so it is not a PR check.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release tag to test
-        default: v0.2.0
+        description: "source (build this commit) or a release tag such as v0.2.1"
+        default: source
 
 permissions:
   contents: read
@@ -23,14 +24,17 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Download the Windows release
+        if: inputs.version != 'source'
         run: |
           $v = $env:VERSION.TrimStart('v')
           gh release download $env:VERSION --repo ${{ github.repository }} --pattern "sbom-hub_${v}_windows_amd64.zip" --pattern "checksums.txt*"
           Get-ChildItem
 
       - uses: sigstore/cosign-installer@v3
+        if: inputs.version != 'source'
 
       - name: Verify signature and checksum (README flow, on Windows)
+        if: inputs.version != 'source'
         run: |
           $v = $env:VERSION.TrimStart('v')
           cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json `
@@ -42,6 +46,23 @@ jobs:
           $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           if ($expected -ne $actual) { throw "checksum mismatch: $expected vs $actual" }
           Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP\sbom-hub"
+          "$env:RUNNER_TEMP\sbom-hub" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - uses: actions/setup-go@v6
+        if: inputs.version == 'source'
+        with: { go-version-file: go.mod }
+      - uses: pnpm/action-setup@v4
+        if: inputs.version == 'source'
+        with: { version: 10 }
+      - uses: actions/setup-node@v5
+        if: inputs.version == 'source'
+        with: { node-version: 24 }
+      - name: Build from this commit
+        if: inputs.version == 'source'
+        run: |
+          Push-Location web; pnpm install --frozen-lockfile; pnpm build; Pop-Location
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\sbom-hub" | Out-Null
+          go build -trimpath -o "$env:RUNNER_TEMP\sbom-hub\sbom-hub.exe" ./cmd/sbom-hub
           "$env:RUNNER_TEMP\sbom-hub" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
 
       - name: Version
@@ -145,10 +166,27 @@ jobs:
         with: { name: windows-boms, path: boms }
 
       - name: Linux release binary
+        if: inputs.version != 'source'
         run: |
           v="${VERSION#v}"
           gh release download "$VERSION" --repo "${{ github.repository }}" --pattern "sbom-hub_${v}_linux_amd64.tar.gz"
           tar xzf "sbom-hub_${v}_linux_amd64.tar.gz" sbom-hub && sudo mv sbom-hub /usr/local/bin/ && sbom-hub version
+
+      - uses: actions/setup-go@v6
+        if: inputs.version == 'source'
+        with: { go-version-file: go.mod }
+      - uses: pnpm/action-setup@v4
+        if: inputs.version == 'source'
+        with: { version: 10 }
+      - uses: actions/setup-node@v5
+        if: inputs.version == 'source'
+        with: { node-version: 24 }
+      - name: Build from this commit
+        if: inputs.version == 'source'
+        run: |
+          (cd web && pnpm install --frozen-lockfile && pnpm build)
+          go build -trimpath -o /usr/local/bin/sbom-hub ./cmd/sbom-hub 2>/dev/null || { go build -trimpath -o sbom-hub ./cmd/sbom-hub && sudo mv sbom-hub /usr/local/bin/; }
+          sbom-hub version
 
       - name: Start Dependency-Track and create an API key (scripts/dt-bootstrap.sh)
         run: |

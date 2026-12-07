@@ -123,7 +123,10 @@ func cmdGenerate(args []string) error {
 	image := fs.String("image", "", "scan this container image with Syft instead of a directory")
 	out := fs.String("o", "", "output file (default stdout)")
 	preferEcho := fs.Bool("prefer-echo", false, "resolve dependencies through Echo and report Echo coverage on stderr")
-	_ = fs.Parse(args)
+	pos, err := parseArgs(fs, args)
+	if err != nil {
+		return err
+	}
 	if *image != "" {
 		bom, err := (&generate.Syft{Run: runner.Exec}).ScanImage(context.Background(), *image)
 		if err != nil {
@@ -131,10 +134,10 @@ func cmdGenerate(args []string) error {
 		}
 		return write(*out, bom)
 	}
-	if fs.NArg() != 1 {
-		return errors.New("generate needs exactly one directory, or --image")
+	if len(pos) != 1 {
+		return errors.New("generate needs exactly one directory or file, or --image")
 	}
-	dir, err := filepath.Abs(fs.Arg(0))
+	dir, err := filepath.Abs(pos[0])
 	if err != nil {
 		return err
 	}
@@ -177,11 +180,14 @@ func cmdConvert(args []string) error {
 	fs := flag.NewFlagSet("convert", flag.ExitOnError)
 	out := fs.String("o", "", "output file (default stdout)")
 	name := fs.String("name", "converted-app", "application name for the BOM")
-	_ = fs.Parse(args)
-	if fs.NArg() != 1 {
+	pos, err := parseArgs(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) != 1 {
 		return errors.New("convert needs one SPDX JSON file")
 	}
-	in, err := os.ReadFile(fs.Arg(0))
+	in, err := os.ReadFile(pos[0]) //nolint:gosec // the path is the CLI argument
 	if err != nil {
 		return err
 	}
@@ -191,6 +197,24 @@ func cmdConvert(args []string) error {
 	}
 	fmt.Fprintf(os.Stderr, "%d components, %d skipped (no purl)\n", n, skipped)
 	return write(*out, bom)
+}
+
+// parseArgs parses flags that may appear before or after positional arguments, so both
+// "generate --type dotnet ./app -o bom.json" and "generate ./app --type dotnet -o bom.json"
+// work. (The standard flag package stops at the first positional argument.)
+func parseArgs(fs *flag.FlagSet, args []string) ([]string, error) {
+	var pos []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		args = fs.Args()
+		if len(args) == 0 {
+			return pos, nil
+		}
+		pos = append(pos, args[0])
+		args = args[1:]
+	}
 }
 
 type multi []string
@@ -205,11 +229,14 @@ func cmdUpload(args []string) error {
 	parent := fs.String("parent", "", "parent portfolio project (created if missing)")
 	var tags multi
 	fs.Var(&tags, "tag", "project tag, repeatable (e.g. team:payments)")
-	_ = fs.Parse(args)
-	if fs.NArg() != 1 || *name == "" || *ver == "" {
+	pos, err := parseArgs(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) != 1 || *name == "" || *ver == "" {
 		return errors.New("upload needs --name, --version and one BOM file")
 	}
-	bom, err := os.ReadFile(fs.Arg(0))
+	bom, err := os.ReadFile(pos[0]) //nolint:gosec // the path is the CLI argument
 	if err != nil {
 		return err
 	}
@@ -247,11 +274,14 @@ func dtUpload(name, ver, parent string, tags []string, bom []byte) dtrack.Upload
 func cmdEchoCoverage(args []string) error {
 	fs := flag.NewFlagSet("echo-coverage", flag.ExitOnError)
 	asJSON := fs.Bool("json", false, "print the full report as JSON")
-	_ = fs.Parse(args)
-	if fs.NArg() != 1 {
+	pos, err := parseArgs(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) != 1 {
 		return errors.New("echo-coverage needs one CycloneDX BOM file")
 	}
-	bom, err := os.ReadFile(fs.Arg(0))
+	bom, err := os.ReadFile(pos[0]) //nolint:gosec // the path is the CLI argument
 	if err != nil {
 		return err
 	}
