@@ -128,6 +128,12 @@ jobs:
             $ok = $false
             1..20 | ForEach-Object { try { Invoke-RestMethod http://127.0.0.1:8088/api/healthz | Out-Null; $ok = $true; break } catch { Start-Sleep 1 } }
             if (-not $ok) { throw "server did not start" }
+            # A fresh install has no sources or runs. They must be [] and not null, or the web UI crashes
+            # (the v0.4.0 blank-page bug).
+            foreach ($path in '/api/sources', '/api/runs') {
+              $raw = (Invoke-WebRequest "http://127.0.0.1:8088$path" -UseBasicParsing).Content.Trim()
+              if ($raw -ne '[]') { throw "$path must be [] on a fresh install, got: $raw" }
+            }
             $gens = Invoke-RestMethod http://127.0.0.1:8088/api/generators
             $gens | Format-Table
             foreach ($g in 'maven','dotnet','syft') { if (-not ($gens | Where-Object { $_.name -eq $g -and $_.available })) { throw "$g generator not available" } }
