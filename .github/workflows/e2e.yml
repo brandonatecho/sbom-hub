@@ -19,15 +19,16 @@ jobs:
     runs-on: windows-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ inputs.version }}
+      # not named VERSION: MSBuild turns env vars into properties and would read Version=source
+      SBOMHUB_TEST_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v5
 
       - name: Download the Windows release
         if: inputs.version != 'source'
         run: |
-          $v = $env:VERSION.TrimStart('v')
-          gh release download $env:VERSION --repo ${{ github.repository }} --pattern "sbom-hub_${v}_windows_amd64.zip" --pattern "checksums.txt*"
+          $v = $env:SBOMHUB_TEST_VERSION.TrimStart('v')
+          gh release download $env:SBOMHUB_TEST_VERSION --repo ${{ github.repository }} --pattern "sbom-hub_${v}_windows_amd64.zip" --pattern "checksums.txt*"
           Get-ChildItem
 
       - uses: sigstore/cosign-installer@v3
@@ -36,7 +37,7 @@ jobs:
       - name: Verify signature and checksum (README flow, on Windows)
         if: inputs.version != 'source'
         run: |
-          $v = $env:VERSION.TrimStart('v')
+          $v = $env:SBOMHUB_TEST_VERSION.TrimStart('v')
           cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json `
             --certificate-identity-regexp 'https://github.com/buildecho/sbom-hub/\.github/workflows/release\.yml@refs/tags/v.*' `
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
@@ -68,8 +69,6 @@ jobs:
       - name: Version
         run: sbom-hub version
 
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 8.0.x }
       - name: Install generators (README prerequisites)
         run: |
           dotnet tool install --global CycloneDX
@@ -80,17 +79,6 @@ jobs:
       - name: Generator availability
         run: |
           Get-Command dotnet-cyclonedx, mvn, syft | Format-Table Name, Source
-
-      - name: Diagnose .NET restore (informational)
-        continue-on-error: true
-        run: |
-          "--- sdks"; dotnet --list-sdks
-          Push-Location testdata/dotnet-app
-          "--- sdk used here"; dotnet --version
-          "--- restore from the project folder"
-          dotnet restore -v d 2>&1 | Select-String -Pattern 'error|warn|NU1|unable|fail|source|nuget.org' | Select-Object -First 25
-          Pop-Location
-          "--- nuget sources"; dotnet nuget list source
 
       - name: .NET SDK project (dotnet-cyclonedx)
         run: |
@@ -172,7 +160,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ inputs.version }}
+      # not named VERSION: MSBuild turns env vars into properties and would read Version=source
+      SBOMHUB_TEST_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -181,8 +170,8 @@ jobs:
       - name: Linux release binary
         if: inputs.version != 'source'
         run: |
-          v="${VERSION#v}"
-          gh release download "$VERSION" --repo "${{ github.repository }}" --pattern "sbom-hub_${v}_linux_amd64.tar.gz"
+          v="${SBOMHUB_TEST_VERSION#v}"
+          gh release download "$SBOMHUB_TEST_VERSION" --repo "${{ github.repository }}" --pattern "sbom-hub_${v}_linux_amd64.tar.gz"
           tar xzf "sbom-hub_${v}_linux_amd64.tar.gz" sbom-hub && sudo mv sbom-hub /usr/local/bin/ && sbom-hub version
 
       - uses: actions/setup-go@v6

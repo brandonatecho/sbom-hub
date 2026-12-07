@@ -259,6 +259,7 @@ Secrets come from the environment only; the UI and API never return them.
 | Upload fails with HTTP 401 or 403 | The key is wrong, or its team lacks `BOM_UPLOAD`, `PORTFOLIO_MANAGEMENT` or `PROJECT_CREATION_UPLOAD`. |
 | A generator shows *<tool> missing* | Install it (see [The generators](#2-the-generators)) and make sure it is on the `PATH` of the `sbom-hub` process. |
 | `dotnet-cyclonedx` fails with a "You must install .NET" message | The tool targets an older .NET runtime than the one installed. Set `DOTNET_ROLL_FORWARD=Major`, and if .NET was installed with a package manager also `DOTNET_ROOT` to the folder that contains `dotnet`. |
+| .NET restore fails with `'x' is not a valid version string` (or `RestoreTask returned false`) | An environment variable named `VERSION` (or `Version`) is set in your CI job. MSBuild turns environment variables into build properties, so it overrides the project version. Rename the variable. |
 | Maven run fails or finds nothing | Run `mvn -v` as the same user to confirm a JDK is found. Projects that set `maven.deploy.skip` are included. |
 | Run succeeds but Dependency-Track shows 0 vulnerabilities | See [Known limits](#known-limits): NuGet vulnerabilities need an OSV or similar data source. |
 | Run shows a warning *fell back to upstream* | Echo could not satisfy the build (or the Libraries key was missing). The SBOM was still produced from upstream packages. |
