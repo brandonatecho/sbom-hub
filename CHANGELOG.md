@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries are managed with [changie](https://changie.dev): add one with `changie new`.
 
 
+## [v0.4.1] - 2026-12-07
+### Changed
+- The install guide and troubleshooting table now explain the macOS "Apple could not verify" warning (the release binary is not notarized yet) and how to clear it.
+### Fixed
+- The web UI showed a blank page on a fresh install, or whenever Dependency-Track already had projects but SBOM Hub had no sources yet - the API returned null instead of an empty list. Empty lists are now always arrays, the UI tolerates null, an error boundary shows the problem instead of a blank page, and frontend tests now run in CI.
+
 ## [v0.4.0] - 2026-12-07
 ### Added
 - Light, dark and system theme switch (top right, remembered in the browser, no flash on load), and page metadata - description, Open Graph and Twitter/X card tags with an on-brand preview image, theme-color, app icons and an install manifest. The server fills in absolute preview URLs from the address the page is served from.

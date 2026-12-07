@@ -1,3 +1,0 @@
-kind: Fixed
-body: The web UI showed a blank page on a fresh install, or whenever Dependency-Track already had projects but SBOM Hub had no sources yet - the API returned null instead of an empty list. Empty lists are now always arrays, the UI tolerates null, an error boundary shows the problem instead of a blank page, and frontend tests now run in CI.
-time: 2026-12-07T20:30:00.000000-07:00
