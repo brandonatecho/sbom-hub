@@ -1,3 +1,0 @@
-kind: Changed
-body: README rewritten as a full install, setup and usage guide - release and Docker install, generator prerequisites, Dependency-Track API key setup, UI and CLI walkthrough, CI example, troubleshooting table.
-time: 2026-12-07T11:00:00.000000-07:00

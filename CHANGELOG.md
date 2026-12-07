@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries are managed with [changie](https://changie.dev): add one with `changie new`.
 
 
+## [v0.2.1] - 2026-12-07
+### Added
+- scripts/dt-bootstrap.sh prepares a fresh local Dependency-Track (admin password, Automation permissions, API key), and a manually triggered end-to-end workflow tests a published release on Windows and Linux.
+### Changed
+- README rewritten as a full install, setup and usage guide - release and Docker install, generator prerequisites, Dependency-Track API key setup, UI and CLI walkthrough, CI example, troubleshooting table.
+- README troubleshooting now covers the CI environment variable named VERSION that breaks .NET restores.
+### Fixed
+- Command-line flags may now appear before or after the path or file (for example `sbom-hub generate ./app -o bom.json`); previously a flag after the first positional argument was rejected with "needs exactly one directory".
+- A generated SBOM with no components now produces a warning (CLI and UI). dotnet-cyclonedx exits successfully with an empty SBOM when dependency restore fails, which previously uploaded silently.
+
 ## [v0.2.0] - 2026-12-07
 ### Added
 - Optional --prefer-echo flag (and a "Prefer Echo" source option in the UI). It routes Maven and SDK-style .NET dependency resolution through Echo's library indexes, with an upstream fallback and warning, and reports which packages Echo vets or builds. New echo-coverage and echo-config commands.

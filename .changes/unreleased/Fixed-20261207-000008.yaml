@@ -1,3 +1,0 @@
-kind: Fixed
-body: Command-line flags may now appear before or after the path or file (for example `sbom-hub generate ./app -o bom.json`); previously a flag after the first positional argument was rejected with "needs exactly one directory".
-time: 2026-12-07T12:30:00.000000-07:00

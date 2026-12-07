@@ -1,3 +1,0 @@
-kind: Changed
-body: README troubleshooting now covers the CI environment variable named VERSION that breaks .NET restores.
-time: 2026-12-07T13:30:00.000000-07:00

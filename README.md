@@ -165,7 +165,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: dotnet tool install --global CycloneDX
       - name: Get SBOM Hub
-        run: gh release download v0.2.0 --repo buildecho/sbom-hub --pattern '*windows_amd64.zip' && 7z x sbom-hub_*_windows_amd64.zip
+        run: gh release download v0.2.1 --repo buildecho/sbom-hub --pattern '*windows_amd64.zip' && 7z x sbom-hub_*_windows_amd64.zip
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
       - run: ./sbom-hub.exe generate --type dotnet . -o bom.json
       - run: >
