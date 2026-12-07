@@ -23,7 +23,7 @@ const when = (s?: string) => (s && !s.startsWith("0001") ? new Date(s).toLocaleS
 function TabHint({ value, label, hint }: { value: string; label: string; hint: string }) {
   return (
     <Tooltip>
-      <TooltipTrigger render={<TabsTrigger value={value} />}>{label}</TooltipTrigger>
+      <TooltipTrigger render={<TabsTrigger value={value} className="flex-1" />}>{label}</TooltipTrigger>
       <TooltipContent className="max-w-xs">{hint}</TooltipContent>
     </Tooltip>
   )
@@ -113,7 +113,7 @@ export default function App() {
       <StatusBar status={status.data} generators={gens.data} onOpenDoc={openDoc} />
 
       <Tabs value={tab} onValueChange={(v) => { setTab(String(v)); if (v !== "inventory") setSelected(null) }}>
-        <TabsList>
+        <TabsList className="w-full">
           <TabHint value="sources" label="Sources" hint="Where SBOMs come from: repos, folders, images and Echo images. Add a source, then press Run to generate its SBOM and upload it." />
           <TabHint value="runs" label="Runs" hint="History of each generate-and-upload: status, component count, Echo coverage and any warnings." />
           <TabHint value="inventory" label="Inventory" hint="Everything now in Dependency-Track, one row per application, with its type, location and vulnerabilities. Click one for its components." />
