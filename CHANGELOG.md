@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries are managed with [changie](https://changie.dev): add one with `changie new`.
 
 
+## [v0.7.0] - 2026-12-07
+### Added
+- sbom-hub echo-request (and POST /api/projects/{id}/echo-requests) checks a project's libraries against Echo version by version and asks Echo for the ones it does not have; a dry run unless --submit. A version is requested only if the ecosystem's public registry publishes it (Echo only builds public packages), so private packages are reported as not on the public registry instead; --no-registry-check skips that confirmation. Values already requested are listed with where they stand, and the output says who a request is filed for. The Echo client, catalog lookup and coverage logic now come from the standalone echo-requests module
+### Changed
+- Build and release tooling moved to Node 26 and to current major versions of the GitHub Actions that ran on the deprecated Node 20 runtime (GoReleaser, pnpm, golangci-lint); the Docker image builds the web UI on node:26 and installs pnpm directly, since Node 25+ no longer bundles corepack
+### Fixed
+- GitHub releases now carry their release notes. The GoReleaser config disabled its changelog step, which also made it ignore the notes file generated from the changelog, so releases were published with an empty description
+- The release steps in CONTRIBUTING.md now create an annotated tag, so git push --follow-tags pushes it (it skips lightweight tags)
+
 ## [v0.6.0] - 2026-12-07
 ### Changed
 - The project now lives at github.com/brandonatecho/sbom-hub and is public. The Go module path, release signing identity and links changed accordingly. Releases before v0.6.0 were published from a private repository and are not available here.
