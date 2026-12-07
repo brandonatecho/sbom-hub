@@ -9,7 +9,7 @@
 #   usage: DT_ADMIN_PASSWORD=... scripts/dt-enable-osv.sh [API_URL]     (default http://localhost:8080)
 #   env:   DT_ADMIN_USER   admin user name                              (default admin)
 #          OSV_ECOSYSTEMS  space-separated OSV ecosystems to mirror     (default "NuGet Maven")
-#                          others: npm PyPI Go (npm is large)
+#                          others: npm PyPI Go (npm adds about 80,000 advisories; about a minute extra)
 #          DT_COMPOSE_DIR  directory of this repo's compose.yaml        (default: the repo root)
 #
 # With the compose stack in this repo the script also asks Dependency-Track's scheduler to run the
@@ -27,6 +27,7 @@ COMPOSE_DIR="${DT_COMPOSE_DIR:-$HERE}"
 CANARIES=""
 case " $ECOS " in *" NuGet "*) CANARIES="$CANARIES GHSA-5crp-9r3c-p9vr" ;; esac   # Newtonsoft.Json
 case " $ECOS " in *" Maven "*) CANARIES="$CANARIES GHSA-jfh8-c2jp-5v3q" ;; esac   # Log4Shell
+case " $ECOS " in *" npm "*) CANARIES="$CANARIES GHSA-35jh-r3h4-6jhm" ;; esac       # lodash command injection
 
 JWT="$(curl -fsS -d "username=$USER_NAME" --data-urlencode "password=$PASS" "$API/api/v1/user/login")"
 H="Authorization: Bearer $JWT"

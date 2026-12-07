@@ -1,0 +1,3 @@
+kind: Changed
+body: scripts/dt-enable-osv.sh also waits for npm data when OSV_ECOSYSTEMS includes npm, and the setup guide shows how to add npm.
+time: 2026-12-07T19:00:00.000000-07:00

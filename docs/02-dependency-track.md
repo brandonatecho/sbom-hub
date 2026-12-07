@@ -29,7 +29,8 @@ so a project containing `log4j-core 2.14.1` can show "0 vulnerabilities". Enable
 source, which covers both (and npm, PyPI and Go):
 
 ```sh
-DT_ADMIN_PASSWORD=... scripts/dt-enable-osv.sh              # NuGet and Maven; set OSV_ECOSYSTEMS to change which
+DT_ADMIN_PASSWORD=... scripts/dt-enable-osv.sh                       # NuGet and Maven
+DT_ADMIN_PASSWORD=... OSV_ECOSYSTEMS="NuGet Maven npm" scripts/dt-enable-osv.sh   # add npm (also PyPI, Go)
 ```
 
 The script enables OSV in Dependency-Track, asks the bundled compose stack's scheduler to run the mirror now, and
