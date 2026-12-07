@@ -17,9 +17,11 @@ import (
 	"syscall"
 	"time"
 
+	sbomhub "github.com/buildecho/sbom-hub"
 	"github.com/buildecho/sbom-hub/internal/dtrack"
 	"github.com/buildecho/sbom-hub/internal/echocover"
 	"github.com/buildecho/sbom-hub/internal/generate"
+	"github.com/buildecho/sbom-hub/internal/guides"
 	"github.com/buildecho/sbom-hub/internal/hub"
 	"github.com/buildecho/sbom-hub/internal/runner"
 	"github.com/buildecho/sbom-hub/internal/server"
@@ -37,6 +39,7 @@ Usage:
   sbom-hub echo-config maven|nuget                         print config that points a build at Echo
   sbom-hub convert  SPDX.json [-o FILE]                    SPDX -> CycloneDX
   sbom-hub upload   --name N --version V [--parent P] [--tag T]... BOM.json
+  sbom-hub docs [GUIDE]                                    list the built-in guides, or print one
   sbom-hub version
 
 Environment:
@@ -63,6 +66,8 @@ func main() {
 		err = cmdEchoCoverage(os.Args[2:])
 	case "echo-config":
 		err = cmdEchoConfig(os.Args[2:])
+	case "docs":
+		err = cmdDocs(os.Args[2:])
 	case "upload":
 		err = cmdUpload(os.Args[2:])
 	case "version", "--version":
@@ -348,4 +353,35 @@ func cmdEchoConfig(args []string) error {
 		return fmt.Errorf("no generated config for %q; see https://docs.echohq.com/api/libraries-repository for npm, PyPI and Go", args[0])
 	}
 	return nil
+}
+
+// cmdDocs lists the guides built into the binary, or prints one as Markdown.
+func cmdDocs(args []string) error {
+	gs, err := guides.List(sbomhub.Docs)
+	if err != nil {
+		return err
+	}
+	if len(args) == 0 {
+		fmt.Println("Built-in guides (print one with: sbom-hub docs <name>):")
+		for _, g := range gs {
+			fmt.Printf("  %-16s %s\n", g.Slug, g.Title)
+		}
+		return nil
+	}
+	if len(args) > 1 {
+		return errors.New("docs takes at most one guide name")
+	}
+	name := strings.TrimSuffix(strings.ToLower(args[0]), ".md")
+	if name == "readme" {
+		name = "overview"
+	}
+	b, err := guides.Read(sbomhub.Docs, name)
+	if errors.Is(err, guides.ErrNotFound) {
+		return fmt.Errorf("no guide named %q; run `sbom-hub docs` to list them", args[0])
+	}
+	if err != nil {
+		return err
+	}
+	_, err = os.Stdout.Write(b)
+	return err
 }

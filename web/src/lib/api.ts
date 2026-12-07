@@ -66,6 +66,17 @@ export type Project = {
   } | null
 }
 
+export type Guide = { slug: string; title: string; file: string }
+
+async function reqText(path: string): Promise<string> {
+  const res = await fetch(path)
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.error ?? `HTTP ${res.status}`)
+  }
+  return res.text()
+}
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
@@ -97,6 +108,8 @@ export type ComponentsResult = {
 }
 
 export const api = {
+  guides: () => req<Guide[]>("/api/docs"),
+  guide: (slug: string) => reqText(`/api/docs/${encodeURIComponent(slug)}`),
   status: () => req<Status>("/api/status"),
   generators: () => req<Generator[]>("/api/generators"),
   sources: () => req<Source[]>("/api/sources"),

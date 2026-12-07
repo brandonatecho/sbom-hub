@@ -5,13 +5,16 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"net/http"
 	"os"
 	"strings"
 	"time"
 
+	sbomhub "github.com/buildecho/sbom-hub"
 	"github.com/buildecho/sbom-hub/internal/generate"
+	"github.com/buildecho/sbom-hub/internal/guides"
 	"github.com/buildecho/sbom-hub/internal/hub"
 	"github.com/buildecho/sbom-hub/internal/store"
 	"github.com/buildecho/sbom-hub/internal/version"
@@ -23,11 +26,13 @@ var distFS embed.FS
 // Server is the HTTP front end.
 type Server struct {
 	Hub *hub.Hub
-	mux *http.ServeMux
+	// Docs is the filesystem the Docs tab reads (README.md and docs/*.md); the binary's embedded guides by default.
+	Docs fs.FS
+	mux  *http.ServeMux
 }
 
 func New(h *hub.Hub) *Server {
-	s := &Server{Hub: h, mux: http.NewServeMux()}
+	s := &Server{Hub: h, Docs: sbomhub.Docs, mux: http.NewServeMux()}
 	s.routes()
 	return s
 }
@@ -52,6 +57,8 @@ func (s *Server) routes() {
 	})
 	s.mux.HandleFunc("POST /api/sources/{id}/run", s.runSource)
 	s.mux.HandleFunc("GET /api/runs", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, s.Hub.Store.Runs()) })
+	s.mux.HandleFunc("GET /api/docs", s.docsList)
+	s.mux.HandleFunc("GET /api/docs/{slug}", s.docsGet)
 	s.mux.HandleFunc("GET /api/projects", s.projects)
 	s.mux.HandleFunc("GET /api/projects/{id}/components", s.components)
 
@@ -146,6 +153,28 @@ func (s *Server) runSource(w http.ResponseWriter, r *http.Request) {
 		s.Hub.Store.FinishRun(run.ID, res, err)
 	}()
 	writeJSON(w, 202, run)
+}
+
+func (s *Server) docsList(w http.ResponseWriter, _ *http.Request) {
+	gs, err := guides.List(s.Docs)
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	writeJSON(w, 200, gs)
+}
+
+func (s *Server) docsGet(w http.ResponseWriter, r *http.Request) {
+	b, err := guides.Read(s.Docs, r.PathValue("slug")) // slugs are matched against the list, never used as paths
+	switch {
+	case errors.Is(err, guides.ErrNotFound):
+		writeErr(w, 404, "guide not found")
+	case err != nil:
+		writeErr(w, 500, err.Error())
+	default:
+		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+		_, _ = w.Write(b) //nolint:gosec // embedded guides, served as text/markdown with X-Content-Type-Options: nosniff
+	}
 }
 
 func (s *Server) components(w http.ResponseWriter, r *http.Request) {

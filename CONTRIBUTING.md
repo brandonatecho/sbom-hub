@@ -14,6 +14,17 @@ RUN_MAVEN_E2E=1 go test -run Real ./internal/generate/   # real Maven generation
 
 Run the UI with hot reload: `go run ./cmd/sbom-hub serve` in one terminal, `make dev` in another.
 
+## Documentation
+
+User documentation is Markdown: `README.md` and `docs/NN-name.md`. It is embedded in the binary (`embed.go`), shown in the
+web UI's **Docs** tab and printed by `sbom-hub docs`, and GitHub renders the same files. Rules:
+
+- A guide's first `# ` heading is its title; the numeric filename prefix sets the order and is not part of its URL.
+- Link between guides with relative paths (`[text](02-dependency-track.md#anchor)`); the app turns them into in-app
+  navigation. `TestEmbeddedGuidesAreWellFormed` fails on a broken cross-link.
+- Raw HTML is ignored in the app (the README's logo block only shows on GitHub), so keep content in plain Markdown.
+- After editing, `make web build` and open the Docs tab to check the result.
+
 ## Adding a generator
 
 Implement `generate.Generator` (`Name`, `Tool`, `Detect`, `Generate`), register it in

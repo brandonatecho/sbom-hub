@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/buildecho/sbom-hub/internal/hub"
@@ -120,5 +121,28 @@ func TestComponentsEndpointValidatesID(t *testing.T) {
 	h := newTestServer(t)
 	if w := do(h, "GET", "/api/projects/not-a-uuid/components", "", nil); w.Code != 400 && w.Code != 409 {
 		t.Fatalf("bad id: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestDocsEndpoints(t *testing.T) {
+	st, _ := store.Open(filepath.Join(t.TempDir(), "s.json"))
+	s := New(hub.New(hub.Config{DataDir: t.TempDir()}, st))
+	s.Docs = fstest.MapFS{
+		"README.md":          {Data: []byte("# Hub\n")},
+		"docs/01-install.md": {Data: []byte("# Install\n\nbody\n")},
+	}
+	h := s.Handler()
+	w := do(h, "GET", "/api/docs", "", nil)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"slug":"install"`) || !strings.Contains(w.Body.String(), `"slug":"overview"`) {
+		t.Fatalf("list: %d %s", w.Code, w.Body)
+	}
+	w = do(h, "GET", "/api/docs/install", "", nil)
+	if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/markdown") || !strings.Contains(w.Body.String(), "body") {
+		t.Fatalf("get: %d %s %v", w.Code, w.Body, w.Header())
+	}
+	for _, bad := range []string{"missing", "..%2FREADME.md", "docs%2F01-install.md"} {
+		if w := do(h, "GET", "/api/docs/"+bad, "", nil); w.Code != 404 {
+			t.Errorf("%s: want 404, got %d", bad, w.Code)
+		}
 	}
 }

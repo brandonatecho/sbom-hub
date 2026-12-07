@@ -2,14 +2,19 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import type { Generator, Status } from "@/lib/api"
 
-export function StatusBar({ status, generators }: { status?: Status; generators?: Generator[] }) {
+export function StatusBar({
+  status, generators, onOpenDoc,
+}: { status?: Status; generators?: Generator[]; onOpenDoc?: (slug: string, anchor?: string) => void }) {
+  const link = (text: string, slug: string, anchor?: string) => (
+    <button className="underline underline-offset-4" onClick={() => onOpenDoc?.(slug, anchor)}>{text}</button>
+  )
   return (
     <div className="grid gap-3">
       {status && !status.dtrackConfigured && (
         <Alert>
           <AlertTitle>Dependency-Track is not configured</AlertTitle>
           <AlertDescription>
-            Set SBOMHUB_DTRACK_URL and SBOMHUB_DTRACK_API_KEY and restart. Sources can be registered but runs will fail until then.
+            Set SBOMHUB_DTRACK_URL and SBOMHUB_DTRACK_API_KEY and restart. Sources can be registered but runs will fail until then. {link("Open the setup guide", "dependency-track")}.
           </AlertDescription>
         </Alert>
       )}
@@ -21,7 +26,7 @@ export function StatusBar({ status, generators }: { status?: Status; generators?
           <AlertDescription>
             Dependency-Track shows “0 vulnerabilities” for these packages because it has no advisories for them, which does not
             mean they are clean. Enable the OSV data source (Administration → Vulnerability Sources → OSV) or run
-            scripts/dt-enable-osv.sh; see the README.
+            scripts/dt-enable-osv.sh. {link("Open the guide", "dependency-track", "2-vulnerability-data-for-net-and-java")}.
           </AlertDescription>
         </Alert>
       )}
