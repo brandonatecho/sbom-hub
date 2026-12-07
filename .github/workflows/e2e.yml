@@ -79,6 +79,15 @@ jobs:
         run: |
           Get-Command dotnet-cyclonedx, mvn, syft | Format-Table Name, Source
 
+      - name: Diagnose .NET restore (informational)
+        continue-on-error: true
+        run: |
+          dotnet --info | Select-Object -First 12
+          "--- plain restore"
+          dotnet restore testdata/dotnet-app --verbosity normal 2>&1 | Select-Object -Last 15
+          "--- tool direct"
+          dotnet-cyclonedx testdata/dotnet-app -o "$env:RUNNER_TEMP\direct" -fn direct.json -F Json 2>&1 | Select-Object -Last 15
+
       - name: .NET SDK project (dotnet-cyclonedx)
         run: |
           sbom-hub generate --type dotnet testdata/dotnet-app -o "$env:RUNNER_TEMP\dotnet-sdk.json"
