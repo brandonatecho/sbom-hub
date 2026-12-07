@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries are managed with [changie](https://changie.dev): add one with `changie new`.
 
 
+## [v0.4.0] - 2026-12-07
+### Added
+- Light, dark and system theme switch (top right, remembered in the browser, no flash on load), and page metadata - description, Open Graph and Twitter/X card tags with an on-brand preview image, theme-color, app icons and an install manifest. The server fills in absolute preview URLs from the address the page is served from.
+- Click a tag pill to edit tags in a side sheet (applied to the source and its Dependency-Track project together, keeping automatic echo:* tags), and click a severity pill to see the vulnerabilities behind it, with advisory links, CVSS scores and Echo's newest patched build. Findings load first and the Echo hints fill in after. Status pills have tooltips and open the relevant guide.
+### Changed
+- Sheets replace every modal. Adding a source and confirming a removal now open side sheets instead of a dialog and the browser's confirm box.
+- scripts/dt-enable-osv.sh also waits for npm data when OSV_ECOSYSTEMS includes npm, and the setup guide shows how to add npm.
+
 ## [v0.3.0] - 2026-12-07
 ### Added
 - Per-component screen. Click a project in the Inventory tab (or "View components" on a run) to see every component with version, type, license, vulnerabilities by severity with advisory links, and Echo coverage with the newest patched build; with search and "only vulnerable" / "only not covered by Echo" filters. The Inventory tab now shows vulnerability counts by severity.

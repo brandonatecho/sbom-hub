@@ -1,3 +1,0 @@
-kind: Added
-body: Light, dark and system theme switch (top right, remembered in the browser, no flash on load), and page metadata - description, Open Graph and Twitter/X card tags with an on-brand preview image, theme-color, app icons and an install manifest. The server fills in absolute preview URLs from the address the page is served from.
-time: 2026-12-07T17:30:00.000000-07:00

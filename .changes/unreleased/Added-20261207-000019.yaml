@@ -1,3 +1,0 @@
-kind: Added
-body: Click a tag pill to edit tags in a side sheet (applied to the source and its Dependency-Track project together, keeping automatic echo:* tags), and click a severity pill to see the vulnerabilities behind it, with advisory links, CVSS scores and Echo's newest patched build. Findings load first and the Echo hints fill in after. Status pills have tooltips and open the relevant guide.
-time: 2026-12-07T18:00:00.000000-07:00
