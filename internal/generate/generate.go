@@ -44,6 +44,7 @@ func NewRegistryWith(run runner.Func) *Registry {
 	return &Registry{gens: []Generator{
 		&Maven{Run: run},
 		&Dotnet{Run: run},
+		&Syft{Run: run}, // last: Detect is a catch-all for directories
 	}}
 }
 

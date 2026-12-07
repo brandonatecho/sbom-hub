@@ -20,6 +20,8 @@ const (
 	TypeDotnet = "dotnet" // local dir or git repo with .sln/.csproj/packages.config
 	TypeGitHub = "github" // GitHub dependency-graph export, by owner/name
 	TypeEcho   = "echo-image"
+	TypeSyft   = "syft"  // deployed folder or archive, scanned by Syft
+	TypeImage  = "image" // container image from a registry, scanned by Syft
 )
 
 // Source is something that can produce a BOM.
@@ -32,6 +34,7 @@ type Source struct {
 	GitURL  string   `json:"gitUrl,omitempty"` // https/ssh git remote
 	Repo    string   `json:"repo,omitempty"`   // github: owner/name
 	Digest  string   `json:"digest,omitempty"` // echo-image: sha256:...
+	Image   string   `json:"image,omitempty"`  // image: registry reference
 	Parent  string   `json:"parent,omitempty"` // portfolio parent project
 	Tags    []string `json:"tags,omitempty"`   // e.g. team:payments, appid:APP-1, risk:high
 	// PreferEcho resolves dependencies through Echo when building the BOM and reports Echo coverage.

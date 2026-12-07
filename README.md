@@ -26,9 +26,22 @@ with open source tools, pulls Echo's SBOMs, and loads all of it into one
 |---|---|---|
 | `maven` | CycloneDX Maven plugin (`makeAggregateBom`) on a `pom.xml` project, multi-module aware | `mvn` + JDK |
 | `dotnet` | [CycloneDX for .NET](https://github.com/CycloneDX/cyclonedx-dotnet) on `.sln`/`.csproj`; recursive `packages.config` scan for legacy .NET Framework | `dotnet-cyclonedx` |
+| `syft` | [Syft](https://github.com/anchore/syft) on a **deployed** folder or archive: an IIS site, `dotnet publish` output, a jar/war. No build or source needed | `syft` |
+| `image` | Syft on a container image straight from a registry (private registries use your Docker credentials) | `syft` |
 | `github` | GitHub dependency-graph SBOM export (SPDX), converted to CycloneDX because Dependency-Track only ingests CycloneDX | `SBOMHUB_GITHUB_TOKEN` |
 | `echo-image` | Echo image SBOM (CycloneDX) by digest | Echo access key |
-| `auto` | Detects Maven or .NET from a local directory or git URL | |
+| `auto` | Detects Maven or .NET from a local directory or git URL; any other directory falls back to Syft | |
+
+### Which generator for what
+
+Syft sees what is deployed; the Maven and .NET generators see what a build resolves. Use both:
+
+| Target | Use | Why |
+|---|---|---|
+| Published .NET output, IIS site folder, jar/war, container image | `syft` / `image` | Reads `*.deps.json`, assemblies and archives; no source or build |
+| .NET source repo (SDK-style or legacy `packages.config`) | `dotnet` | Syft found no packages in .NET source trees or `packages.config` in testing (Syft 1.57.2) |
+| Maven source repo | `maven` | Resolves transitive dependencies; Syft only parses `pom.xml` |
+| Repo you can only read through GitHub | `github` | Dependency-graph export, converted to CycloneDX |
 
 Local-path and git sources run the generator against the checked-out tree. Maven writes `target/bom.json` in that tree.
 

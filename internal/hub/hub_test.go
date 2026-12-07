@@ -36,6 +36,9 @@ func TestValidateSource(t *testing.T) {
 		{"github bad", store.Source{Name: "a", Version: "1", Type: "github", Repo: "o/r/../x"}, false},
 		{"echo ok", store.Source{Name: "a", Version: "1", Type: "echo-image", Digest: good}, true},
 		{"echo bad", store.Source{Name: "a", Version: "1", Type: "echo-image", Digest: "latest"}, false},
+		{"image ok", store.Source{Name: "a", Version: "1", Type: "image", Image: "ghcr.io/o/r:1"}, true},
+		{"image flag-like", store.Source{Name: "a", Version: "1", Type: "image", Image: "--help"}, false},
+		{"syft path", store.Source{Name: "a", Version: "1", Type: "syft", Path: "/inetpub/site"}, true},
 		{"unknown", store.Source{Name: "a", Version: "1", Type: "zip"}, false},
 	}
 	for _, c := range cases {

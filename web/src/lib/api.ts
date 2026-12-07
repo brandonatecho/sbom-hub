@@ -7,6 +7,7 @@ export type Source = {
   gitUrl?: string
   repo?: string
   digest?: string
+  image?: string
   parent?: string
   tags?: string[]
   preferEcho?: boolean

@@ -179,8 +179,8 @@ func TestRegistry(t *testing.T) {
 	if _, err := r.Get("nope"); err == nil {
 		t.Fatal("unknown generator must error")
 	}
-	if len(r.List()) != 2 {
-		t.Fatalf("expected maven+dotnet, got %v", r.List())
+	if len(r.List()) != 3 {
+		t.Fatalf("expected maven+dotnet+syft, got %v", r.List())
 	}
 	dir := t.TempDir()
 	_ = os.WriteFile(filepath.Join(dir, "pom.xml"), []byte("<project/>"), 0o644)
@@ -309,5 +309,60 @@ func TestNuGetConfigIsEchoOnlyAndSecretFree(t *testing.T) {
 	c := NuGetConfig("et-1")
 	if !strings.Contains(c, "<clear />") || !strings.Contains(c, "nuget.echohq.com") || !strings.Contains(c, "%"+LibrariesKeyEnv+"%") {
 		t.Fatal(c)
+	}
+}
+
+func TestSyftScanArgsAndOutput(t *testing.T) {
+	var gotName string
+	var gotArgs []string
+	s := &Syft{Run: func(_ context.Context, _ string, name string, args ...string) ([]byte, error) {
+		gotName, gotArgs = name, args
+		for _, a := range args {
+			if p, ok := strings.CutPrefix(a, "cyclonedx-json="); ok {
+				return nil, os.WriteFile(p, []byte(`{"bomFormat":"CycloneDX"}`), 0o644)
+			}
+		}
+		return nil, errors.New("no output arg")
+	}}
+	dir := t.TempDir()
+	b, err := s.Generate(context.Background(), dir)
+	if err != nil || !strings.Contains(string(b), "CycloneDX") {
+		t.Fatalf("%s %v", b, err)
+	}
+	if gotName != "syft" || gotArgs[0] != "scan" || !strings.HasPrefix(gotArgs[1], "dir:") {
+		t.Fatalf("dirs use the dir: scheme: %v", gotArgs)
+	}
+	f := filepath.Join(dir, "app.war")
+	_ = os.WriteFile(f, []byte("x"), 0o644)
+	if _, err := s.Generate(context.Background(), f); err != nil || !strings.HasPrefix(gotArgs[1], "file:") {
+		t.Fatalf("archives use the file: scheme: %v %v", gotArgs, err)
+	}
+	if _, err := s.ScanImage(context.Background(), "ghcr.io/org/app:1.2"); err != nil || gotArgs[1] != "registry:ghcr.io/org/app:1.2" {
+		t.Fatalf("images use the registry: scheme: %v %v", gotArgs, err)
+	}
+}
+
+func TestSyftRejectsFlagLikeImageRefs(t *testing.T) {
+	s := &Syft{Run: func(context.Context, string, string, ...string) ([]byte, error) {
+		t.Fatal("must not run syft for an invalid reference")
+		return nil, nil
+	}}
+	for _, bad := range []string{"--config=/etc/passwd", "-o", "a b", "", "x;rm"} {
+		if _, err := s.ScanImage(context.Background(), bad); err == nil {
+			t.Errorf("%q should be rejected", bad)
+		}
+	}
+}
+
+func TestAutoDetectFallsBackToSyftLast(t *testing.T) {
+	r := NewRegistry()
+	dir := t.TempDir()
+	g, err := r.Detect(dir)
+	if err != nil || g.Name() != "syft" {
+		t.Fatalf("plain directory should fall back to syft: %v %v", g, err)
+	}
+	_ = os.WriteFile(filepath.Join(dir, "pom.xml"), []byte("<project/>"), 0o644)
+	if g, _ = r.Detect(dir); g.Name() != "maven" {
+		t.Fatalf("maven must win over syft, got %s", g.Name())
 	}
 }

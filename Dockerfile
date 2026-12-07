@@ -22,6 +22,7 @@ RUN apt-get update \
  && apt-get clean \
  && useradd --create-home --uid 10001 sbomhub \
  && install -d -o sbomhub -g sbomhub /home/sbomhub/data
+COPY --from=anchore/syft:v1.57.2 /syft /usr/local/bin/syft
 COPY --from=build /out/sbom-hub /usr/local/bin/sbom-hub
 USER 10001
 ENV HOME=/home/sbomhub

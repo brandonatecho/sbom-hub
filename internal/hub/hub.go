@@ -55,6 +55,8 @@ func (h *Hub) DT() (*dtrack.Client, error) {
 	return dtrack.New(h.Cfg.DTrackURL, h.Cfg.DTrackAPIKey), nil
 }
 
+var imageRefRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,254}$`)
+
 var gitURLRe = regexp.MustCompile(`^(https://[^\s]+|ssh://[^\s]+|git@[A-Za-z0-9.-]+:[^\s]+)$`)
 
 // ValidateSource rejects malformed sources before they are stored.
@@ -66,7 +68,11 @@ func ValidateSource(s store.Source) error {
 		return fmt.Errorf("version is required")
 	}
 	switch s.Type {
-	case store.TypeAuto, store.TypeMaven, store.TypeDotnet:
+	case store.TypeImage:
+		if !imageRefRe.MatchString(s.Image) {
+			return fmt.Errorf("image must be a registry reference such as ghcr.io/org/app:1.2")
+		}
+	case store.TypeAuto, store.TypeMaven, store.TypeDotnet, store.TypeSyft:
 		if s.Path == "" && s.GitURL == "" {
 			return fmt.Errorf("a local path or git URL is required")
 		}
@@ -111,6 +117,14 @@ func (h *Hub) BOM(ctx context.Context, s store.Source) ([]byte, error) {
 		return c.ImageSBOM(ctx, s.Digest)
 	}
 
+	if s.Type == store.TypeImage {
+		g, err := h.Gens.Get("syft")
+		if err != nil {
+			return nil, err
+		}
+		return g.(*generate.Syft).ScanImage(ctx, s.Image)
+	}
+
 	dir := s.Path
 	if s.GitURL != "" {
 		tmp, err := os.MkdirTemp(h.Cfg.DataDir, "clone-")
@@ -128,7 +142,7 @@ func (h *Hub) BOM(ctx context.Context, s store.Source) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
+	if fi, err := os.Stat(dir); err != nil || (!fi.IsDir() && s.Type != store.TypeSyft) {
 		return nil, fmt.Errorf("%s is not a directory", dir)
 	}
 	var g generate.Generator

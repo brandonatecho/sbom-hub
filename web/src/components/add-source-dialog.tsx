@@ -12,6 +12,8 @@ const TYPES = [
   { value: "auto", label: "Local directory (auto-detect)" },
   { value: "maven", label: "Maven project (pom.xml)" },
   { value: "dotnet", label: ".NET project (.sln / .csproj / packages.config)" },
+  { value: "syft", label: "Deployed folder or archive (Syft: IIS site, publish output, jar/war)" },
+  { value: "image", label: "Container image (Syft, from a registry)" },
   { value: "github", label: "GitHub repo (dependency-graph export)" },
   { value: "echo-image", label: "Echo image (by digest)" },
 ]
@@ -25,7 +27,7 @@ export function AddSourceDialog({ onAdded }: { onAdded: () => void }) {
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
 
   const locationLabel =
-    f.type === "github" ? "Repository (owner/name)" : f.type === "echo-image" ? "Image digest (sha256:…)" : "Local path or git URL"
+    f.type === "github" ? "Repository (owner/name)" : f.type === "echo-image" ? "Image digest (sha256:…)" : f.type === "image" ? "Image reference (e.g. ghcr.io/org/app:1.2)" : "Local path or git URL"
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -36,6 +38,7 @@ export function AddSourceDialog({ onAdded }: { onAdded: () => void }) {
     }
     if (f.type === "github") body.repo = f.location
     else if (f.type === "echo-image") body.digest = f.location
+    else if (f.type === "image") body.image = f.location
     else if (/^(https:\/\/|ssh:\/\/|git@)/.test(f.location)) body.gitUrl = f.location
     else body.path = f.location
     try {

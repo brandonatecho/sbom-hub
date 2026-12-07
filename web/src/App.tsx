@@ -13,8 +13,8 @@ import logoDark from "@/assets/echo-logo-dark.svg"
 import logoLight from "@/assets/echo-logo-light.svg"
 
 const when = (s?: string) => (s && !s.startsWith("0001") ? new Date(s).toLocaleString() : "—")
-const where = (s: { path?: string; gitUrl?: string; repo?: string; digest?: string }) =>
-  s.path ?? s.gitUrl ?? s.repo ?? (s.digest ? s.digest.slice(0, 19) + "…" : "—")
+const where = (s: { path?: string; gitUrl?: string; repo?: string; image?: string; digest?: string }) =>
+  s.path ?? s.gitUrl ?? s.repo ?? s.image ?? (s.digest ? s.digest.slice(0, 19) + "…" : "—")
 
 function RunBadge({ status }: { status: Run["status"] }) {
   const v = status === "failed" ? "destructive" : status === "running" ? "outline" : "secondary"

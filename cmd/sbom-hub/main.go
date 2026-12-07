@@ -21,6 +21,7 @@ import (
 	"github.com/buildecho/sbom-hub/internal/echocover"
 	"github.com/buildecho/sbom-hub/internal/generate"
 	"github.com/buildecho/sbom-hub/internal/hub"
+	"github.com/buildecho/sbom-hub/internal/runner"
 	"github.com/buildecho/sbom-hub/internal/server"
 	"github.com/buildecho/sbom-hub/internal/store"
 	"github.com/buildecho/sbom-hub/internal/version"
@@ -30,7 +31,8 @@ const usage = `sbom-hub — one SBOM inventory for everything, including what Ec
 
 Usage:
   sbom-hub serve    [--addr 127.0.0.1:8088] [--data DIR]   run the API and web UI
-  sbom-hub generate [--type auto|maven|dotnet] [--prefer-echo] [-o FILE] DIR   write a CycloneDX BOM
+  sbom-hub generate [--type auto|maven|dotnet|syft] [--prefer-echo] [-o FILE] DIR|FILE   write a CycloneDX BOM
+  sbom-hub generate --image REF [-o FILE]                  scan a container image with Syft
   sbom-hub echo-coverage [--json] BOM.json                 which components Echo serves
   sbom-hub echo-config maven|nuget                         print config that points a build at Echo
   sbom-hub convert  SPDX.json [-o FILE]                    SPDX -> CycloneDX
@@ -117,12 +119,20 @@ func cmdServe(args []string) error {
 
 func cmdGenerate(args []string) error {
 	fs := flag.NewFlagSet("generate", flag.ExitOnError)
-	typ := fs.String("type", "auto", "auto, maven or dotnet")
+	typ := fs.String("type", "auto", "auto, maven, dotnet or syft (deployed folders and archives)")
+	image := fs.String("image", "", "scan this container image with Syft instead of a directory")
 	out := fs.String("o", "", "output file (default stdout)")
 	preferEcho := fs.Bool("prefer-echo", false, "resolve dependencies through Echo and report Echo coverage on stderr")
 	_ = fs.Parse(args)
+	if *image != "" {
+		bom, err := (&generate.Syft{Run: runner.Exec}).ScanImage(context.Background(), *image)
+		if err != nil {
+			return err
+		}
+		return write(*out, bom)
+	}
 	if fs.NArg() != 1 {
-		return errors.New("generate needs exactly one directory")
+		return errors.New("generate needs exactly one directory, or --image")
 	}
 	dir, err := filepath.Abs(fs.Arg(0))
 	if err != nil {
