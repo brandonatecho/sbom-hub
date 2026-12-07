@@ -52,7 +52,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-**Option C: from source.** Go (see `go.mod`), Node 24 and pnpm 10: `make web build`, then `./dist/sbom-hub`.
+**Option C: from source.** Go (see `go.mod`), Node 26 and pnpm 10: `make web build`, then `./dist/sbom-hub`.
 
 ## 2. The generators
 

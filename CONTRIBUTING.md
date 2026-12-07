@@ -2,7 +2,7 @@
 
 ## Setup
 
-Go (see `go.mod`), Node 24 with pnpm 10, and for the Maven end-to-end test a JDK 21 and Maven.
+Go (see `go.mod`), Node 26 with pnpm 10, and for the Maven end-to-end test a JDK 21 and Maven.
 Optional: Docker for `compose.yaml`.
 
 ```sh
@@ -42,7 +42,7 @@ Removed, Fixed, Security), and commit the file in `.changes/unreleased/`. CI fai
 changie batch auto      # picks major/minor/patch from the entries; writes .changes/vX.Y.Z.md
 changie merge           # regenerates CHANGELOG.md
 git add -A && git commit -m "Release $(changie latest)"
-git tag "$(changie latest)" && git push --follow-tags
+git tag -a "$(changie latest)" -m "$(changie latest)" && git push --follow-tags   # annotated: --follow-tags skips lightweight tags
 ```
 
 The `Release` workflow builds the UI and binaries for linux/darwin/windows (amd64, arm64) with GoReleaser,

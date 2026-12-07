@@ -52,12 +52,12 @@ jobs:
       - uses: actions/setup-go@v6
         if: inputs.version == 'source'
         with: { go-version-file: go.mod }
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         if: inputs.version == 'source'
         with: { version: 10 }
       - uses: actions/setup-node@v5
         if: inputs.version == 'source'
-        with: { node-version: 24 }
+        with: { node-version: 26 }
       - name: Build from this commit
         if: inputs.version == 'source'
         run: |
@@ -183,12 +183,12 @@ jobs:
       - uses: actions/setup-go@v6
         if: inputs.version == 'source'
         with: { go-version-file: go.mod }
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         if: inputs.version == 'source'
         with: { version: 10 }
       - uses: actions/setup-node@v5
         if: inputs.version == 'source'
-        with: { node-version: 24 }
+        with: { node-version: 26 }
       - name: Build from this commit
         if: inputs.version == 'source'
         run: |

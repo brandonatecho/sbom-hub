@@ -1,7 +1,8 @@
 # Local/dev image: builds the UI and binary from source. Includes Maven + a JDK so the
 # Maven generator works inside the container. (.NET SBOMs are best generated on the build agent.)
-FROM node:24-alpine AS web
-RUN corepack enable
+FROM node:26-alpine AS web
+# Node 25+ no longer bundles corepack, so install the pnpm that web/package.json pins
+RUN npm install --global pnpm@10.34.9
 WORKDIR /src/web
 COPY web/package.json web/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
