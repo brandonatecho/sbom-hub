@@ -27,6 +27,19 @@ cosign verify-blob checksums.txt \
 sha256sum --ignore-missing -c checksums.txt        # macOS: shasum -a 256 --ignore-missing -c checksums.txt
 ```
 
+**macOS: "Apple could not verify "sbom-hub" is free of malware."** Browsers mark downloaded files as quarantined, and the
+release binary is not yet signed with an Apple Developer ID or notarized, so Gatekeeper refuses to open it the first time.
+You have just verified the download with cosign and the checksum, so you can clear the flag yourself:
+
+```sh
+xattr -d com.apple.quarantine sbom-hub
+```
+
+Alternatively, try to open it once, then go to *System Settings → Privacy & Security* and choose **Open Anyway**. Click
+**Done** on the warning, not *Move to Trash*. Downloading with `curl` or `gh release download` does not add the flag, so it
+avoids the warning. If you already got the warning for a file, extract a fresh copy from the archive and clear the flag
+before the first run.
+
 Windows builds are tested on GitHub's Windows runners. Use PowerShell syntax for environment variables
 (`$env:SBOMHUB_DTRACK_URL = "..."`).
 
