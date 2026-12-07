@@ -84,11 +84,13 @@ jobs:
       - name: Diagnose .NET restore (informational)
         continue-on-error: true
         run: |
-          dotnet --info | Select-Object -First 12
-          "--- plain restore"
-          dotnet restore testdata/dotnet-app --verbosity normal 2>&1 | Select-Object -Last 15
-          "--- tool direct"
-          dotnet-cyclonedx testdata/dotnet-app -o "$env:RUNNER_TEMP\direct" -fn direct.json -F Json 2>&1 | Select-Object -Last 15
+          "--- sdks"; dotnet --list-sdks
+          Push-Location testdata/dotnet-app
+          "--- sdk used here"; dotnet --version
+          "--- restore from the project folder"
+          dotnet restore -v d 2>&1 | Select-String -Pattern 'error|warn|NU1|unable|fail|source|nuget.org' | Select-Object -First 25
+          Pop-Location
+          "--- nuget sources"; dotnet nuget list source
 
       - name: .NET SDK project (dotnet-cyclonedx)
         run: |
