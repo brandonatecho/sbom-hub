@@ -68,6 +68,8 @@ jobs:
       - name: Version
         run: sbom-hub version
 
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
       - name: Install generators (README prerequisites)
         run: |
           dotnet tool install --global CycloneDX

@@ -165,6 +165,12 @@ func cmdGenerate(args []string) error {
 	if err != nil {
 		return err
 	}
+	var probe struct {
+		Components []json.RawMessage `json:"components"`
+	}
+	if json.Unmarshal(bom, &probe) == nil && len(probe.Components) == 0 {
+		fmt.Fprintln(os.Stderr, "warning: the generated SBOM has no components; if the project has dependencies, its restore probably failed")
+	}
 	if *preferEcho {
 		rep, err := hub.New(cfg, nil).Coverage(ctx, bom)
 		if err != nil {

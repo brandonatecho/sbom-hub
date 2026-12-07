@@ -219,6 +219,10 @@ func (h *Hub) Execute(ctx context.Context, s store.Source) (store.Result, error)
 		return res, fmt.Errorf("generated BOM is not valid JSON: %w", err)
 	}
 	res.Components = len(probe.Components)
+	if res.Components == 0 {
+		// Generators can exit 0 with an empty BOM when dependency restore failed (seen with dotnet-cyclonedx).
+		warn("the generated SBOM has no components; if the project has dependencies, its restore probably failed")
+	}
 	tags := append([]string(nil), s.Tags...)
 	if s.PreferEcho {
 		if rep, err := h.Coverage(ctx, bom); err != nil {

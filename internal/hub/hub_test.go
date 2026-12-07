@@ -110,3 +110,24 @@ func TestExecutePreferEchoTagsCoverageAndWarnsWithoutRoutingKey(t *testing.T) {
 		t.Fatalf("flag off must not touch Echo: %+v %v %v", res.Echo, err, uploaded["projectTags"])
 	}
 }
+
+func TestExecuteWarnsOnEmptyBOM(t *testing.T) {
+	dt := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"token":"t","projectUuid":"u"}`))
+	}))
+	defer dt.Close()
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "pom.xml"), []byte("<project/>"), 0o644)
+	h := New(Config{DataDir: t.TempDir(), DTrackURL: dt.URL, DTrackAPIKey: "k"}, nil)
+	h.Gens = generate.NewRegistryWith(func(_ context.Context, d, _ string, _ ...string) ([]byte, error) {
+		_ = os.MkdirAll(filepath.Join(d, "target"), 0o755)
+		return nil, os.WriteFile(filepath.Join(d, "target", "bom.json"), []byte(`{"bomFormat":"CycloneDX","components":[]}`), 0o644)
+	})
+	res, err := h.Execute(context.Background(), store.Source{Name: "a", Version: "1", Type: "maven", Path: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0], "no components") {
+		t.Fatalf("warnings: %v", res.Warnings)
+	}
+}
