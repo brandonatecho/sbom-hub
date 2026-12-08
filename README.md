@@ -50,6 +50,7 @@ These guides are built into the app: open the **Docs** tab in the web UI, or run
 | [Prefer Echo](docs/06-prefer-echo.md) | Building against Echo's libraries and seeing which packages Echo covers |
 | [Configuration and security](docs/07-configuration.md) | Environment variables and the security model |
 | [Troubleshooting and known limits](docs/08-troubleshooting.md) | Symptoms and fixes |
+| [Updating](docs/09-updating.md) | The update prompt, skipping a version, and what installing does |
 
 ## Development
 

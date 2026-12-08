@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/brandonatecho/echo-requests/update"
 	sbomhub "github.com/brandonatecho/sbom-hub"
 	"github.com/brandonatecho/sbom-hub/internal/generate"
 	"github.com/brandonatecho/sbom-hub/internal/guides"
@@ -40,7 +41,13 @@ type Server struct {
 	// hosts (no port). It blocks DNS-rebinding attacks against a loopback-only server. Leave nil
 	// when running behind a proxy that forwards other host names.
 	AllowedHosts []string
-	mux          *http.ServeMux
+	// Update, when set, adds the update API (see the update package in echo-requests): the web UI prompts
+	// for a newer release and can install it. Restart is what "restart now" does after an install.
+	Update  *update.Updater
+	Restart func()
+
+	mux              *http.ServeMux
+	updateRegistered bool
 }
 
 func init() {
@@ -55,7 +62,13 @@ func New(h *hub.Hub) *Server {
 	return s
 }
 
-func (s *Server) Handler() http.Handler { return s.guard(s.mux) }
+func (s *Server) Handler() http.Handler {
+	if s.Update != nil && !s.updateRegistered {
+		update.Register(s.mux, s.Update, s.Restart)
+		s.updateRegistered = true
+	}
+	return s.guard(s.mux)
+}
 
 func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/healthz", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })

@@ -15,11 +15,13 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
 	"github.com/brandonatecho/echo-requests/check"
 	"github.com/brandonatecho/echo-requests/cover"
+	"github.com/brandonatecho/echo-requests/update"
 	sbomhub "github.com/brandonatecho/sbom-hub"
 	"github.com/brandonatecho/sbom-hub/internal/dtrack"
 	"github.com/brandonatecho/sbom-hub/internal/generate"
@@ -35,7 +37,7 @@ import (
 const usage = `sbom-hub — one SBOM inventory for everything, including what Echo doesn't serve.
 
 Usage:
-  sbom-hub serve    [--addr 127.0.0.1:8088] [--data DIR]   run the API and web UI
+  sbom-hub serve    [--addr 127.0.0.1:8088] [--data DIR] [--no-update-check]   run the API and web UI
   sbom-hub generate [--type auto|maven|dotnet|syft] [--prefer-echo] [-o FILE] DIR|FILE   write a CycloneDX BOM
   sbom-hub generate --image REF [-o FILE]                  scan a container image with Syft
   sbom-hub echo-coverage [--json] BOM.json                 which components Echo serves
@@ -47,6 +49,7 @@ Usage:
   sbom-hub version
 
 Environment (a real environment variable always wins over a value saved in the web UI's Settings):
+  SBOMHUB_NO_UPDATE_CHECK                      set to anything to stop the web UI looking for a newer release (same as serve --no-update-check)
   SBOMHUB_DTRACK_URL, SBOMHUB_DTRACK_API_KEY   Dependency-Track API server and key
   SBOMHUB_GITHUB_TOKEN, SBOMHUB_GITHUB_API     GitHub (or GHES, https://HOST/api/v3)
   SBOMHUB_ECHO_KEY_NAME, SBOMHUB_ECHO_KEY      Echo access key (image SBOMs, coverage lookups)
@@ -137,6 +140,7 @@ func cmdServe(args []string) error {
 	addr := fs.String("addr", "127.0.0.1:8088", "listen address (keep on loopback unless behind authentication)")
 	home, _ := os.UserHomeDir()
 	data := fs.String("data", filepath.Join(home, ".sbom-hub"), "data directory")
+	noUpdateCheck := fs.Bool("no-update-check", false, "do not look for a newer release on GitHub (also: SBOMHUB_NO_UPDATE_CHECK=1)")
 	_ = fs.Parse(args)
 	if err := os.MkdirAll(*data, 0o700); err != nil {
 		return err
@@ -151,11 +155,29 @@ func cmdServe(args []string) error {
 	api := server.New(h)
 	api.Settings = cfgStore
 	api.AllowedHosts = loopbackHosts(*addr)
-	srv := &http.Server{Addr: *addr, Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// The web UI can prompt for a newer release and install it. "Restart" asks this function to shut the
+	// server down cleanly and start the new binary in its place.
+	restart := make(chan struct{}, 1)
+	api.Update = newUpdater(*data, *noUpdateCheck)
+	api.Restart = func() {
+		select {
+		case restart <- struct{}{}:
+		default:
+		}
+	}
+	api.Update.Start(ctx)
+
+	srv := &http.Server{Addr: *addr, Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	var restarting atomic.Bool
 	go func() {
-		<-ctx.Done()
+		select {
+		case <-ctx.Done():
+		case <-restart:
+			restarting.Store(true)
+		}
 		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(sctx)
@@ -164,7 +186,25 @@ func cmdServe(args []string) error {
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	if restarting.Load() {
+		fmt.Println("restarting into the updated version")
+		if err := api.Update.Restart(); err != nil {
+			return fmt.Errorf("the update is installed, but the program could not restart itself (%w); start it again", err)
+		}
+	}
 	return nil
+}
+
+// newUpdater is the self-updater for this program: releases of brandonatecho/sbom-hub on GitHub. What it
+// remembers (a skipped version, the last answer) lives in the data directory.
+func newUpdater(dataDir string, disable bool) *update.Updater {
+	cfg := update.Config{Repo: "brandonatecho/sbom-hub", Binary: "sbom-hub", Current: version.Version,
+		StatePath: filepath.Join(dataDir, "update.json"),
+		APIBase:   os.Getenv("SBOMHUB_UPDATE_API")} // the override is for testing the updater against a fake GitHub
+	if disable || os.Getenv("SBOMHUB_NO_UPDATE_CHECK") != "" {
+		cfg.Disabled, cfg.DisabledReason = true, "update checks are turned off"
+	}
+	return update.New(cfg)
 }
 
 func cmdGenerate(args []string) error {

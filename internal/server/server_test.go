@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/brandonatecho/echo-requests/update"
 	"github.com/brandonatecho/sbom-hub/internal/hub"
 	"github.com/brandonatecho/sbom-hub/internal/settings"
 	"github.com/brandonatecho/sbom-hub/internal/store"
@@ -381,5 +382,36 @@ func TestSettingsDisabledWhenNoStore(t *testing.T) {
 	}
 	if w := do(h, "PUT", "/api/settings", `{"values":{"SBOMHUB_DTRACK_URL":"http://x.example"}}`, js); w.Code != 404 {
 		t.Fatalf("put: %d", w.Code)
+	}
+}
+
+func TestUpdateAPIExistsOnlyWhenConfigured(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "s.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	without := New(hub.New(hub.Config{DataDir: t.TempDir()}, st)).Handler()
+	// (an unknown path falls through to the web page here, so assert the status is not served)
+	if w := do(without, "GET", "/api/update", "", nil); strings.Contains(w.Body.String(), `"disabled"`) || strings.Contains(w.Header().Get("Content-Type"), "json") {
+		t.Errorf("no updater, no update API: %d %s", w.Code, w.Header().Get("Content-Type"))
+	}
+	if w := do(without, "POST", "/api/update/install", "", nil); w.Code == 200 {
+		t.Errorf("no updater, nothing to install: %d", w.Code)
+	}
+	// a development build is never offered an update, but the API answers and says why
+	s := New(hub.New(hub.Config{DataDir: t.TempDir()}, st))
+	s.Update = update.New(update.Config{Repo: "acme/tool", Binary: "tool", Current: "dev"})
+	with := s.Handler()
+	_ = s.Handler() // building the handler twice must not register the routes twice
+	w := do(with, "GET", "/api/update", "", nil)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"disabled":true`) || !strings.Contains(w.Body.String(), `"current":"dev"`) {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	// the same cross-site and content-type guard covers the update POSTs
+	if w := do(with, "POST", "/api/update/skip", `{"version":"1.0.0"}`, map[string]string{"Content-Type": "application/json", "Origin": "https://evil.example"}); w.Code != 403 {
+		t.Errorf("a cross-site skip must be refused: %d", w.Code)
+	}
+	if w := do(with, "POST", "/api/update/skip", `{"version":"1.0.0"}`, map[string]string{"Content-Type": "text/plain"}); w.Code != 415 {
+		t.Errorf("a non-JSON skip must be refused: %d", w.Code)
 	}
 }

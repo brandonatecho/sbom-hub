@@ -19,11 +19,12 @@ environment variables for the command line instead.
 | Variable | Purpose |
 |---|---|
 | `SBOMHUB_DTRACK_URL`, `SBOMHUB_DTRACK_API_KEY` | Dependency-Track API server and key |
+| `SBOMHUB_NO_UPDATE_CHECK` | Set to any value to stop the web UI looking for a newer release (same as `serve --no-update-check`); see [Updating](09-updating.md) |
 | `SBOMHUB_GITHUB_TOKEN`, `SBOMHUB_GITHUB_API` | GitHub token; API base for GitHub Enterprise Server (`https://HOST/api/v3`) |
 | `SBOMHUB_ECHO_KEY_NAME`, `SBOMHUB_ECHO_KEY` | Echo platform access key (name + secret): image SBOMs and coverage lookups |
 | `SBOMHUB_ECHO_LIBRARIES_KEY_NAME`, `SBOMHUB_ECHO_LIBRARIES_KEY` | Echo Libraries key (`et-N` username + key): `--prefer-echo` build routing |
 
-`sbom-hub serve` also takes `--addr` (default `127.0.0.1:8088`) and `--data` (default `~/.sbom-hub`).
+`sbom-hub serve` also takes `--addr` (default `127.0.0.1:8088`), `--data` (default `~/.sbom-hub`) and `--no-update-check`.
 
 ## Security model
 
@@ -33,6 +34,9 @@ environment variables for the command line instead.
   the API read directories the process can read. Put it behind an authenticating proxy before exposing it beyond
   localhost.
 - State-changing API calls must be same-origin JSON (CSRF guard).
+- Installing an update, and restarting into it, are only accepted from the machine the server runs on: a request from
+  another host or through a proxy is refused. The update check is one anonymous request to GitHub; see
+  [Updating](09-updating.md) for what is sent and how the download is verified.
 - Git URLs must be `https://`, `ssh://` or `git@host:path`, without embedded credentials.
 - Release checksums are signed with Sigstore keyless signing and releases carry build provenance
   (`gh attestation verify <archive> --repo brandonatecho/sbom-hub`); see [Install](01-install.md).

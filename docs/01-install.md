@@ -54,6 +54,9 @@ docker compose up -d --build
 
 **Option C: from source.** Go (see `go.mod`), Node 26 and pnpm 10: `make web build`, then `./dist/sbom-hub`.
 
+Once it is installed, the web UI tells you when a newer version is out and can install it for you; see
+[Updating](09-updating.md).
+
 ## 2. The generators
 
 Install only what your code needs. SBOM Hub shows which ones it can find at the top of the web UI.

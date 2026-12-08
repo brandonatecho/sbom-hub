@@ -1,5 +1,5 @@
 import { Settings as SettingsIcon } from "lucide-react"
-import { lazy, Suspense, useState } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { AddSourceSheet } from "@/components/add-source-sheet"
 import { ConfirmSheet } from "@/components/confirm-sheet"
@@ -17,6 +17,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
+import { UpdateButton } from "@/components/update-button"
+import { UpdateSheet } from "@/components/update-sheet"
+import { dismissedVersion, dismissVersion, phaseOf, shouldPrompt, useUpdate } from "@/lib/update"
 import { api, type Run, type Source } from "@/lib/api"
 import { projectForSource, sourceForProject } from "@/lib/link"
 import { groupProjects } from "@/lib/portfolio"
@@ -54,6 +57,28 @@ export default function App() {
     setDoc({ slug, anchor })
     setTab("docs")
     setSelected(null)
+  }
+
+  // Updates: prompt once on startup, remember a skipped version, and keep it findable in the header.
+  const upd = useUpdate()
+  const [updateOpen, setUpdateOpen] = useState(false)
+  const prompted = useRef(false)
+  useEffect(() => {
+    if (!prompted.current && shouldPrompt(upd.status, dismissedVersion())) {
+      prompted.current = true
+      setUpdateOpen(true)
+    }
+  }, [upd.status])
+  const closeUpdate = () => {
+    if (upd.status?.latest) dismissVersion(upd.status.latest) // "remind me later": not again in this tab
+    setUpdateOpen(false)
+  }
+  const checkForUpdates = async () => {
+    const s = await upd.check()
+    if (!s) return toast.error("Could not check for updates")
+    if (s.error) return toast.error(s.error)
+    if (phaseOf(s) === "uptodate") return toast.success(`You're up to date (${s.current})`)
+    setUpdateOpen(true)
   }
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [removeTarget, setRemoveTarget] = useState<Source | null>(null)
@@ -144,6 +169,7 @@ export default function App() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <UpdateButton status={upd.status} onClick={() => setUpdateOpen(true)} />
           <Tooltip>
             <TooltipTrigger
               render={
@@ -364,12 +390,42 @@ export default function App() {
         </TabsContent>
       </Tabs>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-muted-foreground">
-        <span>Built by <a className="underline-offset-4 hover:underline" href="https://echohq.com" target="_blank" rel="noreferrer">Echo</a></span>
+        <span className="flex flex-wrap items-center gap-x-3">
+          <span>Built by <a className="underline-offset-4 hover:underline" href="https://echohq.com" target="_blank" rel="noreferrer">Echo</a></span>
+          {upd.status && (
+            <span className="flex items-center gap-2">
+              <span>SBOM Hub {upd.status.current}</span>
+              {upd.status.disabled ? (
+                <span title={upd.status.disabledReason}>· updates off</span>
+              ) : (
+                <button type="button" className="underline underline-offset-4 hover:text-foreground disabled:opacity-50" disabled={upd.busy === "checking"} onClick={() => void checkForUpdates()}>
+                  {upd.busy === "checking" ? "Checking…" : "Check for updates"}
+                </button>
+              )}
+            </span>
+          )}
+        </span>
         <span className="flex gap-4">
           <a className="underline-offset-4 hover:underline" href="https://docs.echohq.com" target="_blank" rel="noreferrer">Echo docs</a>
           <a className="underline-offset-4 hover:underline" href="https://app.echohq.com" target="_blank" rel="noreferrer">Echo platform</a>
         </span>
       </footer>
+      <UpdateSheet
+        name="SBOM Hub"
+        open={updateOpen}
+        status={upd.status}
+        busy={upd.busy}
+        error={upd.error}
+        onClose={closeUpdate}
+        onInstall={() => void upd.install()}
+        onRestart={() => void upd.restart()}
+        onSkip={(v) => {
+          void upd.skip(v).then(() => {
+            setUpdateOpen(false)
+            toast.info(`Skipped ${v}. It stays under "Update available" if you change your mind.`)
+          })
+        }}
+      />
       <ConfirmSheet
         open={!!removeTarget}
         title="Remove source?"
