@@ -150,7 +150,7 @@ jobs:
           } finally { Stop-Process -Id $p.Id -Force }
 
       - name: Keep the Windows-generated SBOMs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: windows-boms
           path: |
@@ -170,7 +170,7 @@ jobs:
       SBOMHUB_TEST_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with: { name: windows-boms, path: boms }
 
       - name: Linux release binary

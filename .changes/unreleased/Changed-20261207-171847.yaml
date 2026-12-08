@@ -1,0 +1,3 @@
+kind: Changed
+body: The manual end-to-end workflow now uses the Node 24 versions of the upload and download artifact actions (v6 and v7), so no workflow in the project runs on the deprecated Node 20 runtime
+time: 2026-12-07T17:18:47.244286-07:00
