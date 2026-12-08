@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries are managed with [changie](https://changie.dev): add one with `changie new`.
 
 
+## [v0.8.0] - 2026-12-07
+### Added
+- The web UI now tells you when a newer release is available: a prompt on startup with the release notes, where you can update, be reminded later, or skip that version, and an "Update available" button in the header and a "Check for updates" link in the footer to find it again. Updating downloads the release for your platform, checks its SHA-256 against the release's checksums.txt, makes sure the new program starts, replaces the program file and offers a restart; where that is not possible (a container, a read-only folder, Homebrew, another machine) the panel says why and links to the release. The check is one anonymous request to GitHub; serve --no-update-check or SBOMHUB_NO_UPDATE_CHECK turns it off
+
 ## [v0.7.0] - 2026-12-07
 ### Added
 - sbom-hub echo-request (and POST /api/projects/{id}/echo-requests) checks a project's libraries against Echo version by version and asks Echo for the ones it does not have; a dry run unless --submit. A version is requested only if the ecosystem's public registry publishes it (Echo only builds public packages), so private packages are reported as not on the public registry instead; --no-registry-check skips that confirmation. Values already requested are listed with where they stand, and the output says who a request is filed for. The Echo client, catalog lookup and coverage logic now come from the standalone echo-requests module
